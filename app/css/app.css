@@ -1,0 +1,43 @@
+/* App shell and screen layouts. Components live in components.css. */
+.view {
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + var(--sp-5));
+}
+@media (min-width: 960px) { .view { padding-left: 88px; padding-bottom: var(--sp-6); } }
+
+.skip { position: absolute; left: -999px; top: 0; z-index: 20; padding: var(--sp-2) var(--sp-3); background: var(--accent); color: var(--on-accent); }
+.skip:focus { left: var(--sp-2); }
+
+.toasts { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + var(--sp-3)); z-index: 30; display: grid; justify-items: center; gap: var(--sp-2); pointer-events: none; padding-inline: var(--sp-4); }
+@media (min-width: 960px) { .toasts { bottom: var(--sp-5); } }
+
+.screen { display: flex; flex-direction: column; gap: var(--sp-5); }
+.screen .sub { color: var(--text-muted); font-size: var(--fs-sm); }
+.center { text-align: center; }
+.stub { display: grid; justify-items: center; gap: var(--sp-3); padding-top: var(--sp-7); color: var(--text-muted); text-align: center; }
+.stub svg { width: 40px; height: 40px; }
+
+/* Tuner */
+.tuner-stage { display: grid; gap: var(--sp-4); justify-items: center; }
+.tuner-stage > div { width: 100%; } /* the headstock and meter size to their container */
+.tuner-stage .meter { max-width: 280px; }
+.tuner-stage .headstock { max-width: 250px; }
+.tuner-stage .readout { min-height: 0; }
+
+/* Headings receive focus after navigation for screen readers; no ring for that. */
+h1[tabindex="-1"]:focus { outline: none; }
+.tuner-hint { min-height: var(--lh-sm); text-align: center; }
+
+/* Practice */
+.chord-pair { display: flex; gap: var(--sp-3); justify-content: center; flex-wrap: wrap; }
+.play-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.play-chords { display: flex; gap: var(--sp-4); justify-content: center; align-items: flex-end; }
+.play-chords .chord-card svg { width: 132px; height: auto; }
+.play-chords .chord-card.next svg { width: 96px; }
+.track .strip { position: absolute; inset: 0; will-change: transform; }
+.track .strip .block { position: absolute; top: 32px; }
+.track .strip .tick { position: absolute; top: 100px; width: 1px; height: 8px; background: var(--border-input); }
+.count-in { font-size: var(--fs-hero); line-height: var(--lh-hero); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; min-height: var(--lh-hero); }
+.result-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.per-chord { display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-2) var(--sp-3); align-items: center; font-size: var(--fs-sm); }
