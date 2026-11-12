@@ -96,7 +96,7 @@ const html = [
   section('Score card', `<div class="card stack" style="max-width:420px">
     <div class="row" style="justify-content:space-between"><div class="stars" role="img" aria-label="2 of 3 stars">${icon('star', { cls: 'on' })}${icon('star', { cls: 'on' })}${icon('star')}</div><span class="badge">New best</span></div>
     <div><span style="font-size:var(--fs-display);font-weight:700" class="num">840</span> <span class="muted">points, 86 % accuracy</span></div>
-    <div class="split"><span style="flex:2"></span><span style="flex:9"></span><span style="flex:1"></span></div>
+    <div class="split"><span class="early" style="flex:2"></span><span class="on" style="flex:9"></span><span class="miss" style="flex:1"></span></div>
     <div class="row xs muted" style="justify-content:space-between"><span>Early 2</span><span>On time 9</span><span>Missed 1</span></div></div>`),
 
   section('Permission cards', `<div class="demo-grid">

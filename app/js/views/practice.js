@@ -1,0 +1,242 @@
+// S12 practice list, S13 practice play, S14 result.
+import { getAudio } from '../audio/context.js';
+import { ensureMic, currentMic, releaseMic } from '../audio/session.js';
+import { MicError } from '../audio/mic.js';
+import { scheduleClick } from '../audio/click.js';
+import { BeatScheduler } from '../metronome/scheduler.js';
+import { OnsetDetector } from '../dsp/onset.js';
+import { strumChroma, CHROMA } from '../dsp/chroma.js';
+import { verifyChord } from '../dsp/verify.js';
+import { targetsFor, judgeTarget, summarise, TIMING } from '../practice/score.js';
+import { EXERCISES, exerciseById } from '../data/exercises.js';
+import { OPEN_VOICINGS } from '../data/voicings.js';
+import { chordName } from '../music/theory.js';
+import { renderChord } from '../ui/chord-diagram.js';
+import { permissionCard } from '../ui/permission.js';
+import { icon } from '../ui/icons.js';
+import { go } from '../ui/router.js';
+import { toast } from '../ui/toast.js';
+import { store } from '../store.js';
+
+const PX_PER_BEAT = 48;
+const voicingOf = (id) => OPEN_VOICINGS.find((v) => v.chord === id);
+const diagram = (id, opts = {}) => renderChord({ ...voicingOf(id), name: chordName(id) }, { mirror: store.load('ga_settings_v1').leftHanded, ...opts });
+const bpmFor = (ex) => store.load('ga_practice_v1').lastBpm[ex.id] || ex.defaultBpm;
+
+/** Opens the mic inside the user's tap, then starts the exercise. Shows the mic card on failure. */
+async function startExercise(id, errorBox) {
+  getAudio(); // resume audio inside the gesture
+  try {
+    await ensureMic();
+  } catch (e) {
+    errorBox.innerHTML = permissionCard(e instanceof MicError ? e.kind : 'busy');
+    const retry = errorBox.querySelector('[data-action="mic"]');
+    if (retry) retry.addEventListener('click', () => startExercise(id, errorBox));
+    return;
+  }
+  go(`/practice/${id}`);
+}
+
+export const practiceListView = {
+  enter(el) {
+    const p = store.load('ga_practice_v1');
+    el.innerHTML = `<div class="content screen"><header class="topbar"><h1>Practice</h1></header>
+      ${EXERCISES.map((ex) => {
+        const best = p.best[ex.id];
+        return `<section class="card stack" data-ex="${ex.id}">
+          <div><h2>${ex.name}</h2><p class="small muted">${ex.description}</p>
+            <p class="small muted">${best ? `Best: ${best.score} points at ${best.bpm} BPM` : 'Not played yet'}</p></div>
+          <div class="chord-pair">${ex.chords.map((c) => `<div class="chord-card">${diagram(c)}</div>`).join('')}</div>
+          <div class="row" style="justify-content:space-between">
+            <div class="stepper" role="group" aria-label="Tempo">
+              <button class="btn icon sm" type="button" data-step="-5" aria-label="Slower">${icon('minus')}</button>
+              <span class="value" data-bpm>${bpmFor(ex)}</span><span class="unit">BPM</span>
+              <button class="btn icon sm" type="button" data-step="5" aria-label="Faster">${icon('plus')}</button>
+            </div>
+            <button class="btn primary lg" type="button" data-start>${icon('play')}Start</button>
+          </div>
+          <div data-error></div></section>`;
+      }).join('')}</div>`;
+
+    el.querySelectorAll('[data-ex]').forEach((card) => {
+      const ex = exerciseById(card.dataset.ex);
+      const out = card.querySelector('[data-bpm]');
+      const sync = () => {
+        const v = Number(out.textContent);
+        card.querySelector('[data-step="-5"]').disabled = v <= ex.minBpm;
+        card.querySelector('[data-step="5"]').disabled = v >= ex.maxBpm;
+      };
+      card.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => {
+        const v = Math.min(ex.maxBpm, Math.max(ex.minBpm, Number(out.textContent) + Number(b.dataset.step)));
+        out.textContent = v;
+        const doc = store.load('ga_practice_v1'); doc.lastBpm[ex.id] = v; store.save('ga_practice_v1', doc);
+        sync();
+      }));
+      sync();
+      card.querySelector('[data-start]').addEventListener('click', () => startExercise(ex.id, card.querySelector('[data-error]')));
+    });
+  },
+};
+
+export const practicePlayView = {
+  enter(el, { id }) {
+    const ex = exerciseById(id);
+    if (!ex) { el.innerHTML = `<div class="content screen"><header class="topbar"><h1>Practice</h1></header><p>That exercise does not exist. <a href="#/practice">All exercises</a></p></div>`; return null; }
+    if (!currentMic()) {
+      el.innerHTML = `<div class="content screen"><header class="topbar"><a class="btn icon ghost" href="#/practice" aria-label="Back">${icon('back')}</a><h1>${ex.name}</h1></header><div data-error>${permissionCard('prompt', { lead: 'The app listens to check each chord change.' })}</div></div>`;
+      const box = el.querySelector('[data-error]');
+      // On success startExercise navigates to this same address, which renders the view again.
+      box.querySelector('[data-action="mic"]').addEventListener('click', () => startExercise(id, box));
+      return null;
+    }
+
+    const ctx = getAudio();
+    const mic = currentMic();
+    const sr = mic.sampleRate;
+    const bpm = bpmFor(ex);
+    const spb = 60 / bpm;
+    const settings = store.load('ga_settings_v1');
+    const latencyMs = settings.latencyMs ?? Math.round(((ctx.outputLatency || 0) + (ctx.baseLatency || 0) + (mic.settings.latency || 0)) * 1000);
+    const pxPerSec = PX_PER_BEAT / spb;
+    const totalBeats = ex.beatsPerBar + ex.bars * ex.beatsPerBar;
+
+    el.innerHTML = `<div class="content screen">
+      <header class="play-head"><div><h1>${ex.name}</h1><span class="sub">${bpm} BPM, strum on each change</span></div>
+        <button class="btn" type="button" data-stop>${icon('stop')}Stop</button></header>
+      <div class="count-in" aria-live="off" data-count>&nbsp;</div>
+      <div class="play-chords"><div class="chord-card current" data-cur></div><div class="chord-card next" data-next></div></div>
+      <div class="track" aria-hidden="true"><div class="strip" data-strip></div><span class="now"></span><span class="grade" data-grade></span></div>
+      <p class="visually-hidden" aria-live="polite" data-say></p></div>`;
+    const $ = (s) => el.querySelector(s);
+
+    const scheduler = new BeatScheduler(ctx, {
+      bpm,
+      onBeat: (i, time) => { if (i < totalBeats) scheduleClick(ctx, time, { accent: i % ex.beatsPerBar === 0 }); },
+    });
+    const t0 = scheduler.start();
+    const targets = targetsFor(ex, bpm, t0);
+    const width = ex.beatsPerChord * PX_PER_BEAT;
+    $('[data-strip]').innerHTML = targets.map((t, i) => `<div class="block" data-t="${i}" style="left:${(t.time - t0) * pxPerSec}px;width:${width}px">${chordName(t.chord)}</div>`).join('')
+      + Array.from({ length: totalBeats }, (_, b) => `<i class="tick" style="left:${b * PX_PER_BEAT}px"></i>`).join('');
+
+    // Microphone: onsets, then chroma once 50 ms + one FFT window of audio has arrived
+    const need = Math.round((CHROMA.startMs / 1000) * sr) + CHROMA.n;
+    const ring = new Float32Array(sr * 4);
+    const detector = new OnsetDetector(sr);
+    const strums = [];
+    let total = 0, f0 = null, pending = [];
+    const range = (a, b) => { const out = new Float32Array(b - a); for (let i = a; i < b; i++) out[i - a] = ring[i % ring.length]; return out; };
+    const unsubscribe = mic.onBlock(({ frame, samples }) => {
+      if (f0 == null) f0 = frame;
+      for (let i = 0; i < samples.length; i++) ring[(total + i) % ring.length] = samples[i];
+      total += samples.length;
+      for (const o of detector.push(samples)) pending.push(o.index);
+      while (pending.length && total >= pending[0] + need) {
+        const at = pending.shift();
+        strums.push({ time: (f0 + at) / sr - latencyMs / 1000, chroma: strumChroma(range(at, at + need), 0, sr) });
+      }
+    });
+
+    const verify = (s, chord) => verifyChord(s.chroma, chord, ex.candidates);
+    const used = new Set();
+    const results = [];
+    let shownCur = -1, raf = 0, gradeUntil = 0, finished = false;
+    const JUDGE_DELAY = (TIMING.after + 300) / 1000; // window end plus time for the chroma
+
+    const LABEL = { 'on-time': ['On time', 'var(--success)'], early: ['Early', 'var(--warning)'], late: ['Late', 'var(--warning)'], wrong: ['Wrong chord', 'var(--danger)'], miss: ['Missed', 'var(--danger)'] };
+
+    function frame() {
+      raf = requestAnimationFrame(frame);
+      const now = ctx.currentTime;
+      const trackW = $('.track').clientWidth;
+      $('[data-strip]').style.transform = `translateX(${trackW * 0.25 - (now - t0) * pxPerSec}px)`;
+
+      const beat = Math.floor((now - t0) / spb);
+      $('[data-count]').textContent = now >= t0 && beat < ex.beatsPerBar ? String(beat + 1) : ' ';
+
+      const cur = targets.findIndex((t) => t.time + ex.beatsPerChord * spb > now);
+      if (cur !== shownCur && cur >= 0) {
+        shownCur = cur;
+        $('[data-cur]').innerHTML = diagram(targets[cur].chord);
+        $('[data-next]').innerHTML = targets[cur + 1] ? diagram(targets[cur + 1].chord) : '';
+        $('[data-say]').textContent = `Next: ${chordName(targets[cur].chord)}`;
+        el.querySelectorAll('.block.current').forEach((b) => b.classList.remove('current'));
+        $(`.block[data-t="${cur}"]`)?.classList.add('current');
+      }
+
+      while (results.length < targets.length && now > targets[results.length].time + JUDGE_DELAY) {
+        const r = judgeTarget(targets[results.length], strums, used, verify);
+        results.push(r);
+        const b = $(`.block[data-t="${r.i}"]`);
+        b.classList.add(r.status === 'hit' ? 'hit' : 'miss');
+        if (r.status === 'hit' && r.grade !== 'on-time') b.classList.add(r.grade);
+        const [text, colour] = LABEL[r.grade] || LABEL.miss;
+        const g = $('[data-grade]');
+        g.textContent = text; g.style.color = colour; g.style.left = '25%';
+        gradeUntil = now + 1.2;
+      }
+      if (now > gradeUntil) $('[data-grade]').textContent = '';
+      if (results.length === targets.length && !finished) finish();
+    }
+    raf = requestAnimationFrame(frame);
+
+    function stopAll() {
+      scheduler.stop();
+      cancelAnimationFrame(raf);
+      unsubscribe();
+      document.removeEventListener('visibilitychange', onHide);
+    }
+
+    function finish() {
+      finished = true;
+      stopAll();
+      const s = summarise(results);
+      const { newBest } = store.addAttempt({
+        id: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()),
+        exerciseId: ex.id, at: new Date().toISOString(), bpm, mode: 'play',
+        score: s.score, stars: s.stars, accuracy: s.accuracy, split: s.split, perChord: s.perChord,
+        offsetsMs: results.map((r) => (r.offsetMs == null ? null : Math.round(r.offsetMs))), latencyMs,
+      });
+      location.replace(`#/practice/${ex.id}/result${newBest ? '?best=1' : ''}`);
+    }
+
+    function onHide() {
+      if (document.visibilityState !== 'hidden' || finished) return;
+      finished = true;
+      stopAll();
+      releaseMic();
+      toast('Practice stopped because the app went to the background.', 'warning');
+      location.replace('#/practice');
+    }
+    document.addEventListener('visibilitychange', onHide);
+    $('[data-stop]').addEventListener('click', () => { finished = true; go('/practice'); });
+
+    return () => { finished = true; stopAll(); releaseMic(); };
+  },
+};
+
+export const practiceResultView = {
+  enter(el, { id }, query) {
+    const ex = exerciseById(id);
+    const a = ex && store.load('ga_practice_v1').attempts.find((x) => x.exerciseId === id);
+    if (!a) { el.innerHTML = `<div class="content screen"><header class="topbar"><h1>Result</h1></header><p>No result yet. <a href="#/practice">All exercises</a></p></div>`; return null; }
+    const total = a.split.onTime + a.split.early + a.split.late + a.split.missed;
+    const pct = (n) => (total ? (n / total) * 100 : 0);
+    el.innerHTML = `<div class="content screen">
+      <header class="topbar"><h1>${ex.name}: result</h1></header>
+      <section class="card stack">
+        <div class="result-head"><div class="stars" role="img" aria-label="${a.stars} of 3 stars">${[0, 1, 2].map((i) => icon('star', { cls: i < a.stars ? 'on' : '' })).join('')}</div>
+          ${query.best ? '<span class="badge">New best</span>' : ''}</div>
+        <div><span class="num" style="font-size:var(--fs-display);font-weight:700">${a.score}</span> <span class="muted">points, ${Math.round(a.accuracy * 100)} % of changes hit, ${a.bpm} BPM</span></div>
+        <div class="split" aria-hidden="true"><span class="early" style="flex:${pct(a.split.early)}"></span><span class="on" style="flex:${pct(a.split.onTime)}"></span><span class="late" style="flex:${pct(a.split.late)}"></span><span class="miss" style="flex:${pct(a.split.missed)}"></span></div>
+        <div class="row xs muted" style="justify-content:space-between"><span>Early ${a.split.early}</span><span>On time ${a.split.onTime}</span><span>Late ${a.split.late}</span><span>Missed ${a.split.missed}</span></div>
+      </section>
+      <section class="card stack"><h2>By chord</h2><div class="per-chord">
+        ${Object.entries(a.perChord).map(([c, v]) => `<strong>${chordName(c)}</strong><div class="progress"><span style="--value:${(v.hit / (v.hit + v.miss)) * 100}%"></span></div><span class="num">${v.hit} of ${v.hit + v.miss}</span>`).join('')}
+      </div><p class="xs muted">Timing allows for an estimated ${a.latencyMs} ms of audio delay on this device.</p></section>
+      <div class="row"><button class="btn primary lg" type="button" data-again>${icon('play')}Play again</button><a class="btn" href="#/practice">All exercises</a></div>
+      <div data-error></div></div>`;
+    el.querySelector('[data-again]').addEventListener('click', () => startExercise(id, el.querySelector('[data-error]')));
+    return null;
+  },
+};
