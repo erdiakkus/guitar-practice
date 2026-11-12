@@ -11,7 +11,8 @@ const POSTS = [
 ];
 const NUT_Y = 352;
 
-export function renderHeadstock({ notes, states = [], mirror = false }) {
+// interactive: false renders the note labels as plain text (auto mode), true as buttons (manual mode).
+export function renderHeadstock({ notes, states = [], mirror = false, interactive = true }) {
   const posX = (x) => (mirror ? 320 - x : x);
   const strings = POSTS.map(([x, y], s) => {
     const nutX = 135 + s * 10; // strings fan in to the nut, low E on the left
@@ -26,7 +27,11 @@ export function renderHeadstock({ notes, states = [], mirror = false }) {
     const letter = note.replace(/-?\d+$/, '');
     const state = states[s] || 'idle';
     const stateText = state === 'tuned' ? ', tuned' : state === 'target' ? ', target' : '';
-    return `<button type="button" class="peg" data-string="${6 - s}" data-state="${state}" style="left:${(px / 320) * 100}%;top:${(y / 360) * 100}%" aria-label="String ${6 - s}, ${note}${stateText}">${letter}</button>`;
+    const style = `left:${(px / 320) * 100}%;top:${(y / 360) * 100}%`;
+    const label = `String ${6 - s}, ${note}${stateText}`;
+    return interactive
+      ? `<button type="button" class="peg" data-string="${6 - s}" data-state="${state}" style="${style}" aria-label="${label}">${letter}</button>`
+      : `<span class="peg" data-string="${6 - s}" data-state="${state}" style="${style}" role="img" aria-label="${label}">${letter}</span>`;
   }).join('');
   // The outline is symmetric about x = 160, so it needs no mirroring.
   return `<div class="headstock"><svg viewBox="0 0 320 360" aria-hidden="true"><path class="body" d="${body}"/>${strings}${posts}</svg><div class="pegs">${pegs}</div></div>`;

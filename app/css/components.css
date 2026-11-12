@@ -160,7 +160,9 @@ dialog.sheet .sheet-head { display: flex; align-items: center; justify-content: 
   position: absolute; width: var(--tap-min); height: var(--tap-min); transform: translate(-50%, -50%);
   border-radius: 50%; border: 2px solid transparent; background: var(--surface-raised); color: var(--text);
   font-weight: 700; cursor: pointer; padding: 0;
+  display: grid; place-items: center; box-sizing: border-box;
 }
+span.peg { cursor: default; }
 .headstock .peg[data-state="target"] { border-color: var(--accent); color: var(--accent); }
 .headstock .peg[data-state="tuned"] { background: var(--success); color: var(--on-success); }
 
@@ -235,9 +237,9 @@ dialog.sheet .sheet-head { display: flex; align-items: center; justify-content: 
 .stars svg { width: 32px; height: 32px; color: var(--border-input); }
 .stars svg.on { color: var(--warning); }
 .split { display: flex; height: 10px; border-radius: var(--r-pill); overflow: hidden; gap: 2px; }
-.split > span:nth-child(1) { background: var(--warning); }
-.split > span:nth-child(2) { background: var(--success); }
-.split > span:nth-child(3) { background: var(--danger); }
+.split > .early, .split > .late { background: var(--warning); }
+.split > .on { background: var(--success); }
+.split > .miss { background: var(--danger); }
 .badge { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--sp-2); border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-size: var(--fs-xs); font-weight: 700; }
 
 /* Permission card */
