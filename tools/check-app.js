@@ -1,0 +1,114 @@
+// Browser check for the M1 slice (plan-M1.md acceptance 9). Chrome's fake microphone plays
+// a plucked A2 every second. Checks the tuner, a full practice run, offline reload,
+// console errors and layout; screenshots go to replica/build-screens/M1/.
+// Needs playwright-core (npm i --no-save playwright-core) and Chrome (BROWSER=msedge for Edge).
+import { chromium } from 'playwright-core';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { startServer } from './serve.js';
+import { encodeWav } from '../app/js/audio/wav.js';
+import { pluck } from '../app/js/synth/pluck.js';
+import { noteToHz } from '../app/js/dsp/notes.js';
+import { ROOT } from './fixtures.js';
+
+const SHOTS = join(ROOT, 'replica', 'build-screens', 'M1');
+mkdirSync(SHOTS, { recursive: true });
+
+// Fake mic audio: A2 plucked once a second for 12 s
+const sr = 48000;
+const audio = new Float32Array(sr * 12);
+for (let s = 0; s < 12; s++) {
+  const p = pluck(noteToHz('A2'), sr, 1, { seed: s + 1 });
+  for (let i = 0; i < p.length; i++) audio[s * sr + i] += 0.5 * p[i];
+}
+const FAKE = join(tmpdir(), 'guitar-app-check-A2.wav');
+writeFileSync(FAKE, encodeWav(audio, sr));
+
+const failures = [];
+const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) failures.push(msg); };
+
+const server = await startServer(0);
+const base = `http://localhost:${server.address().port}/app/`;
+const browser = await chromium.launch({
+  channel: process.env.BROWSER || 'chrome',
+  args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${FAKE}`, '--autoplay-policy=no-user-gesture-required'],
+});
+const errors = [];
+try {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark' });
+  const page = await context.newPage();
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(e.message));
+  const noScroll = async (where) => check(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `no horizontal scroll: ${where}`);
+
+  // Shell and tuner
+  await page.goto(base, { waitUntil: 'networkidle' });
+  check(await page.locator('#tabs a').count() === 4, 'tab bar has four tabs');
+  check(await page.locator('#tabs a[aria-current="page"]').getAttribute('data-tab') === 'tuner', 'tuner is the start screen');
+  await page.screenshot({ path: join(SHOTS, 'S02_mic_prompt_phone_dark.png') });
+  await page.click('[data-action="mic"]');
+  await page.waitForFunction(() => /String 5/.test(document.querySelector('#t-detail')?.textContent || ''), null, { timeout: 15000 });
+  check((await page.textContent('#t-note')) === 'A', 'tuner shows A for a plucked A2, string 5');
+  await page.waitForSelector('.peg[data-string="5"][data-state="tuned"]', { timeout: 10000 });
+  check(true, 'string 5 marked tuned after holding in tune');
+  const head = await page.evaluate(() => {
+    const h = document.querySelector('.headstock').getBoundingClientRect();
+    const pegs = [...document.querySelectorAll('.headstock .peg')].map((p) => p.getBoundingClientRect());
+    const overlap = pegs.some((a, i) => pegs.some((b, j) => i < j && Math.abs(a.x - b.x) < 20 && Math.abs(a.y - b.y) < 20));
+    return { width: Math.round(h.width), visible: pegs.filter((r) => r.width > 0).length, overlap };
+  });
+  check(head.width >= 240 && head.visible === 6 && !head.overlap, `headstock ${head.width} px wide with ${head.visible} separate pegs`);
+  const pegsBottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.headstock .peg')].map((p) => p.getBoundingClientRect().bottom)));
+  const tabsTop = await page.evaluate(() => document.getElementById('tabs').getBoundingClientRect().top);
+  check(pegsBottom <= tabsTop, `all six pegs visible above the tab bar on a 390 x 844 phone (${Math.round(pegsBottom)} <= ${Math.round(tabsTop)})`);
+  await page.screenshot({ path: join(SHOTS, 'S03_tuner_phone_dark.png') });
+  await noScroll('tuner');
+
+  // Practice list
+  await page.click('#tabs a[data-tab="practice"]');
+  await page.waitForSelector('[data-ex="g-c"]');
+  for (let i = 0; i < 12; i++) await page.click('[data-step="5"]');
+  check((await page.textContent('[data-bpm]')) === '120', 'tempo stepper reaches the 120 BPM maximum');
+  check(await page.locator('[data-step="5"]').isDisabled(), 'faster button disabled at the maximum');
+  await page.screenshot({ path: join(SHOTS, 'S12_practice_list_phone_dark.png'), fullPage: true });
+  await noScroll('practice list');
+
+  // Practice play to result
+  await page.click('[data-start]');
+  await page.waitForSelector('[data-strip] .block', { timeout: 10000 });
+  await page.waitForTimeout(6000);
+  await page.screenshot({ path: join(SHOTS, 'S13_practice_play_phone_dark.png') });
+  await noScroll('practice play');
+  const judged = await page.locator('[data-strip] .block.hit, [data-strip] .block.miss').count();
+  check(judged >= 1, `chord changes judged live (${judged} so far)`);
+  await page.waitForURL(/#\/practice\/g-c\/result/, { timeout: 40000 });
+  const attempt = await page.evaluate(() => JSON.parse(localStorage.getItem('ga_practice_v1')).attempts[0]);
+  check(attempt && attempt.exerciseId === 'g-c' && attempt.bpm === 120 && attempt.offsetsMs.length === 8, `attempt stored (${attempt && `${attempt.score} points, ${attempt.split.missed} missed, latency ${attempt.latencyMs} ms`})`);
+  check(attempt && attempt.split.onTime + attempt.split.early + attempt.split.late === 0, 'plucked A2 never passes as G or C');
+  check(await page.locator('.badge').count() === 0, 'no "New best" badge for a zero score');
+  await page.screenshot({ path: join(SHOTS, 'S14_result_phone_dark.png'), fullPage: true });
+  await noScroll('result');
+
+  // Offline reload
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.goto(`${base}#/tuner`, { waitUntil: 'networkidle' });
+  await context.setOffline(true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#tabs a', { timeout: 10000 });
+  check((await page.textContent('h1')) === 'Tuner', 'app reloads offline from the service worker cache');
+  await context.setOffline(false);
+
+  // Desktop layout, light theme
+  const desk = await browser.newPage({ viewport: { width: 1280, height: 800 }, colorScheme: 'light' });
+  desk.on('pageerror', (e) => errors.push(e.message));
+  await desk.goto(`${base}#/practice`, { waitUntil: 'networkidle' });
+  await desk.screenshot({ path: join(SHOTS, 'S12_practice_list_desktop_light.png') });
+  check(!(await desk.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), 'no horizontal scroll: desktop');
+} finally {
+  await browser.close();
+  server.close();
+}
+check(errors.length === 0, `no console errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
+if (failures.length) process.exit(1);
+console.log('app check passed');

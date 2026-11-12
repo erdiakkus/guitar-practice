@@ -11,6 +11,8 @@
     "shoot:design": "node tools/shoot-design.js",
     "synth": "node tools/make-synth.js",
     "eval": "node tools/eval.js --out replica/eval/latest.md",
-    "check:lab": "node tools/check-lab.js"
+    "check:lab": "node tools/check-lab.js",
+    "check:app": "node tools/check-app.js",
+    "icons": "node tools/make-icons.js"
   }
 }
