@@ -1,0 +1,5 @@
+# Keep LF everywhere: tokens.css is compared byte for byte with its generated copy.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.wav binary
