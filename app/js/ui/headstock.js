@@ -1,0 +1,33 @@
+// Flat, drawn 3+3 headstock with six note buttons beside the posts.
+// notes: six notes low to high, e.g. ['E2','A2','D3','G3','B3','E4']
+// states: six values from 'idle' | 'target' | 'tuned'
+
+// Post positions in the 320 x 360 drawing. Left column holds the three bass
+// strings with the lowest at the bottom; right column the treble strings with
+// the highest at the bottom.
+const POSTS = [
+  [118, 236], [118, 166], [118, 96],   // strings 6, 5, 4
+  [202, 96], [202, 166], [202, 236],   // strings 3, 2, 1
+];
+const NUT_Y = 352;
+
+export function renderHeadstock({ notes, states = [], mirror = false }) {
+  const posX = (x) => (mirror ? 320 - x : x);
+  const strings = POSTS.map(([x, y], s) => {
+    const nutX = 135 + s * 10; // strings fan in to the nut, low E on the left
+    return `<line class="string" x1="${posX(x)}" y1="${y}" x2="${posX(nutX)}" y2="${NUT_Y}"/>`;
+  }).join('');
+  const posts = POSTS.map(([x, y]) => `<circle class="post" cx="${posX(x)}" cy="${y}" r="9"/>`).join('');
+  const body = 'M126 360 L126 320 Q96 288 92 70 Q92 28 160 18 Q228 28 228 70 Q224 288 194 320 L194 360 Z';
+  const pegs = POSTS.map(([x, y], s) => {
+    const side = x < 160 ? -1 : 1;
+    const px = posX(x + side * 70);
+    const note = notes[s];
+    const letter = note.replace(/-?\d+$/, '');
+    const state = states[s] || 'idle';
+    const stateText = state === 'tuned' ? ', tuned' : state === 'target' ? ', target' : '';
+    return `<button type="button" class="peg" data-string="${6 - s}" data-state="${state}" style="left:${(px / 320) * 100}%;top:${(y / 360) * 100}%" aria-label="String ${6 - s}, ${note}${stateText}">${letter}</button>`;
+  }).join('');
+  // The outline is symmetric about x = 160, so it needs no mirroring.
+  return `<div class="headstock"><svg viewBox="0 0 320 360" aria-hidden="true"><path class="body" d="${body}"/>${strings}${posts}</svg><div class="pegs">${pegs}</div></div>`;
+}

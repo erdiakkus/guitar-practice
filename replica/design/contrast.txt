@@ -1,0 +1,36 @@
+  AAA   16.88:1  dark-text                on dark-bg              
+  AAA   15.20:1  dark-text                on dark-surface         
+  AAA   12.99:1  dark-text                on dark-surface-raised  
+  AAA    7.93:1  dark-text-muted          on dark-bg              
+  AAA    7.14:1  dark-text-muted          on dark-surface         
+  AA     6.10:1  dark-text-muted          on dark-surface-raised  
+  AA     6.15:1  dark-on-accent           on dark-accent          
+  AA     5.93:1  dark-accent              on dark-bg              
+  AA     5.34:1  dark-accent              on dark-surface         
+  AAA    9.92:1  dark-on-success          on dark-success         
+  AAA    8.61:1  dark-success             on dark-surface         
+  AAA    9.30:1  dark-warning             on dark-surface         
+  AA     6.08:1  dark-danger              on dark-surface         
+  PASS   4.83:1  dark-border-input        on dark-bg              ui
+  PASS   4.35:1  dark-border-input        on dark-surface         ui
+  PASS   8.77:1  dark-focus               on dark-bg              ui
+  PASS   7.89:1  dark-focus               on dark-surface         ui
+  AAA   16.75:1  light-text               on light-bg             
+  AAA   17.96:1  light-text               on light-surface        
+  AAA   15.46:1  light-text               on light-surface-raised 
+  AA     6.20:1  light-text-muted         on light-bg             
+  AA     6.64:1  light-text-muted         on light-surface        
+  AA     5.72:1  light-text-muted         on light-surface-raised 
+  AA     5.60:1  light-on-accent          on light-accent         
+  AA     5.23:1  light-accent             on light-bg             
+  AA     5.60:1  light-accent             on light-surface        
+  AA     5.39:1  light-on-success         on light-success        
+  AA     5.39:1  light-success            on light-surface        
+  AA     5.57:1  light-warning            on light-surface        
+  AA     5.61:1  light-danger             on light-surface        
+  PASS   3.83:1  light-border-input       on light-bg             ui
+  PASS   4.10:1  light-border-input       on light-surface        ui
+  PASS   5.23:1  light-focus              on light-bg             ui
+  PASS   5.60:1  light-focus              on light-surface        ui
+
+  34 pairs, 0 failing AA

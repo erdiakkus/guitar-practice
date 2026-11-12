@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design system</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../app/css/tokens.css">
+<link rel="stylesheet" href="../app/css/base.css">
+<link rel="stylesheet" href="../app/css/components.css">
+<style>
+  /* Page layout for this showcase only */
+  main { padding-block: var(--sp-5) var(--sp-8); }
+  section { padding-block: var(--sp-5); border-bottom: 1px solid var(--border); }
+  section > h2 { margin-bottom: var(--sp-3); }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--sp-2); }
+  .swatch { border-radius: var(--r-sm); padding: var(--sp-3); font-size: var(--fs-xs); border: 1px solid var(--border); }
+  .demo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--sp-4); }
+  .center { text-align: center; }
+</style>
+</head>
+<body>
+<header class="topbar content">
+  <h1>Design system</h1>
+  <div class="seg" role="radiogroup" aria-label="Theme" id="theme">
+    <button type="button" role="radio" aria-checked="true" data-theme="dark">Dark</button>
+    <button type="button" role="radio" aria-checked="false" data-theme="light">Light</button>
+  </div>
+</header>
+<main class="content" id="root"></main>
+<script type="module" src="./design.js"></script>
+</body>
+</html>

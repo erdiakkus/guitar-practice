@@ -1,0 +1,16 @@
+{
+  "name": "guitar-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Personal guitar tuner, metronome, chords and practice PWA",
+  "scripts": {
+    "tokens": "node tools/make-tokens.js",
+    "test": "node --test \"test/*.test.js\"",
+    "serve": "node tools/serve.js",
+    "shoot:design": "node tools/shoot-design.js",
+    "synth": "node tools/make-synth.js",
+    "eval": "node tools/eval.js --out replica/eval/latest.md",
+    "check:lab": "node tools/check-lab.js"
+  }
+}
