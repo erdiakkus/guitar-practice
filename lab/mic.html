@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mic lab</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../app/css/tokens.css">
+<link rel="stylesheet" href="../app/css/base.css">
+<link rel="stylesheet" href="../app/css/components.css">
+<style>
+  main { padding-block: var(--sp-4) var(--sp-8); }
+  .grid2 { display: grid; gap: var(--sp-4); grid-template-columns: 1fr; }
+  @media (min-width: 960px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+  label.field { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--text-muted); }
+  select, input[type="text"], input[type="number"] { min-height: var(--tap-min); padding: 0 var(--sp-3); border: 1px solid var(--border-input); border-radius: var(--r-sm); background: var(--surface); color: var(--text); }
+  .bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 120px; }
+  .bars div { display: grid; grid-template-rows: 1fr auto; height: 100%; text-align: center; font-size: var(--fs-xs); color: var(--text-muted); }
+  .bars span { align-self: end; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; }
+  .bars div.in span { background: var(--success); }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--border); }
+  td.pass { color: var(--success); font-weight: 700; }
+  td.fail { color: var(--danger); font-weight: 700; }
+  .status { min-height: var(--lh-sm); }
+  .rec { color: var(--danger); font-weight: 700; }
+</style>
+</head>
+<body>
+<header class="topbar content"><h1>Mic lab (M0)</h1></header>
+<main class="content stack">
+  <section class="card stack">
+    <div class="row">
+      <button class="btn primary" type="button" id="start">Start microphone</button>
+      <button class="btn" type="button" id="stop" disabled>Stop</button>
+      <label class="field">Input<select id="device" disabled><option value="">Default</option></select></label>
+    </div>
+    <p class="small muted status" id="mic-status">Microphone off.</p>
+    <div class="progress" aria-label="Input level"><span id="level"></span></div>
+    <p class="small muted mono" id="settings"></p>
+  </section>
+
+  <div class="grid2">
+    <section class="card stack">
+      <h2>Pitch</h2>
+      <div class="readout"><span class="hero-num idle" id="note">-</span><span class="octave" id="octave"></span><div class="detail" id="pitch-detail">Play one string</div></div>
+    </section>
+    <section class="card stack">
+      <h2>Last strum</h2>
+      <label class="field">Expected chord<select id="target"></select></label>
+      <div class="bars" id="bars" aria-label="Chroma of the last strum"></div>
+      <p class="small" id="verdict" aria-live="polite">No strum yet.</p>
+    </section>
+  </div>
+
+  <section class="card stack">
+    <h2>Strums</h2>
+    <table><thead><tr><th>Time</th><th>Expected</th><th>Best</th><th>Score</th><th>Margin</th><th>Result</th></tr></thead><tbody id="log"></tbody></table>
+  </section>
+
+  <section class="card stack">
+    <h2>Record a fixture</h2>
+    <p class="small muted">Choose the chord in "Expected chord" above, strum it about 10 times with 2 seconds between strums, then Stop. The file is saved into <span class="mono">fixtures/</span>.</p>
+    <div class="row">
+      <label class="field">Device<input type="text" id="rec-device" value="laptop" size="8"></label>
+      <label class="field">Strums<input type="number" id="rec-count" value="10" min="1" max="50"></label>
+      <button class="btn primary" type="button" id="rec" disabled>Record chord</button>
+      <button class="btn" type="button" id="rec-noise" disabled>Record 30 s of room noise</button>
+      <button class="btn" type="button" id="rec-stop" disabled>Stop recording</button>
+    </div>
+    <p class="small status" id="rec-status"></p>
+  </section>
+
+  <section class="card stack">
+    <h2>Import phone recordings</h2>
+    <p class="small muted">Pick the chord (or Room noise), then choose the file from the phone's recorder. It is converted to WAV and saved into <span class="mono">fixtures/</span>.</p>
+    <div class="row">
+      <label class="field">Device<input type="text" id="imp-device" value="phone" size="8"></label>
+      <label class="field">Chord<select id="imp-chord"></select></label>
+      <label class="field">Strums<input type="number" id="imp-count" value="10" min="1" max="50"></label>
+      <label class="field">File<input type="file" id="imp-file" accept="audio/*"></label>
+    </div>
+    <p class="small status" id="imp-status"></p>
+  </section>
+</main>
+<script type="module" src="./mic.js"></script>
+</body>
+</html>
