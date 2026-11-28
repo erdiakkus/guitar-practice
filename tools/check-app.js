@@ -1,6 +1,6 @@
-// Browser check for the M1 slice (plan-M1.md acceptance 9). Chrome's fake microphone plays
+// Browser check for the app (plan-M1.md acceptance 9, plan-M2.md acceptance 6). Chrome's fake microphone plays
 // a plucked A2 every second. Checks the tuner, a full practice run, offline reload,
-// console errors and layout; screenshots go to replica/build-screens/M1/.
+// console errors and layout; screenshots go to replica/build-screens/M2/.
 // Needs playwright-core (npm i --no-save playwright-core) and Chrome (BROWSER=msedge for Edge).
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { pluck } from '../app/js/synth/pluck.js';
 import { noteToHz } from '../app/js/dsp/notes.js';
 import { ROOT } from './fixtures.js';
 
-const SHOTS = join(ROOT, 'replica', 'build-screens', 'M1');
+const SHOTS = join(ROOT, 'replica', 'build-screens', 'M2');
 mkdirSync(SHOTS, { recursive: true });
 
 // Fake mic audio: A2 plucked once a second for 12 s
@@ -64,6 +64,36 @@ try {
   check(pegsBottom <= tabsTop, `all six pegs visible above the tab bar on a 390 x 844 phone (${Math.round(pegsBottom)} <= ${Math.round(tabsTop)})`);
   await page.screenshot({ path: join(SHOTS, 'S03_tuner_phone_dark.png') });
   await noScroll('tuner');
+
+  // S04 manual mode: pegs become buttons; the chosen string is the only target
+  await page.click('#t-mode [data-value="manual"]');
+  await page.waitForSelector('#t-head button.peg');
+  check(await page.locator('#t-head button.peg').count() === 6, 'manual mode: six peg buttons');
+  await page.click('#t-head button.peg[data-string="5"]');
+  check(await page.getAttribute('#t-head button.peg[data-string="5"]', 'aria-pressed') === 'true', 'manual mode: string 5 selected');
+  await page.waitForSelector('.peg[data-string="5"][data-state="tuned"]', { timeout: 10000 });
+  check(true, 'manual mode: A2 tunes string 5');
+  await page.focus('#t-head button.peg[data-string="6"]');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => /String 6, \d+ cents sharp/.test(document.querySelector('#t-detail')?.textContent || ''), null, { timeout: 10000 });
+  check(/Far too high/.test(await page.textContent('#t-hint')), `manual mode: A2 against string 6 reads far too high (${await page.textContent('#t-detail')})`);
+  check(await page.evaluate(() => document.activeElement?.dataset?.string) === '6', 'manual mode: focus stays on the peg while the tuner updates');
+  await page.screenshot({ path: join(SHOTS, 'S04_tuner_manual_phone_dark.png') });
+
+  // S05 tuning sheet
+  await page.click('#t-tuning');
+  await page.waitForSelector('#tuning-sheet[open]');
+  check(await page.locator('#tuning-sheet [data-tuning]').count() === 16, 'tuning sheet lists 16 tunings');
+  await page.screenshot({ path: join(SHOTS, 'S05_tunings_phone_dark.png') });
+  await page.click('#tuning-sheet [data-tuning="drop-d"]');
+  check(!(await page.locator('#tuning-sheet[open]').count()), 'sheet closes after choosing');
+  check(/Drop D/.test(await page.textContent('#t-tuning')) && (await page.textContent('.peg[data-string="6"]')) === 'D', 'Drop D shown on the button and on string 6');
+  await page.reload({ waitUntil: 'networkidle' });
+  check(/Drop D/.test(await page.textContent('#t-tuning')) && await page.getAttribute('#t-mode [data-value="manual"]', 'aria-checked') === 'true', 'tuning and mode kept after a reload');
+  await page.click('#t-tuning');
+  await page.click('#tuning-sheet [data-tuning="standard"]');
+  await page.click('#t-mode [data-value="auto"]');
+  await noScroll('tuner manual');
 
   // Practice list
   await page.click('#tabs a[data-tab="practice"]');

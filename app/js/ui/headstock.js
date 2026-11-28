@@ -36,3 +36,19 @@ export function renderHeadstock({ notes, states = [], mirror = false, interactiv
   // The outline is symmetric about x = 160, so it needs no mirroring.
   return `<div class="headstock"><svg viewBox="0 0 320 360" aria-hidden="true"><path class="body" d="${body}"/>${strings}${posts}</svg><div class="pegs">${pegs}</div></div>`;
 }
+
+/**
+ * Updates a mounted headstock in place (keeps keyboard focus on a peg button).
+ * selected: string index chosen in manual mode, shown with aria-pressed; -1 for none.
+ */
+export function updateHeadstock(el, { notes, states = [], selected = -1 }) {
+  el.querySelectorAll('.peg').forEach((peg) => {
+    const s = 6 - Number(peg.dataset.string);
+    const state = states[s] || 'idle';
+    const stateText = state === 'tuned' ? ', tuned' : state === 'target' ? ', target' : '';
+    peg.dataset.state = state;
+    peg.textContent = notes[s].replace(/-?\d+$/, '');
+    peg.setAttribute('aria-label', `String ${6 - s}, ${notes[s]}${stateText}`);
+    if (peg.tagName === 'BUTTON') peg.setAttribute('aria-pressed', String(s === selected));
+  });
+}

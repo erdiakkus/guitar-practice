@@ -43,6 +43,7 @@ const ASSETS = [
   'js/ui/icons.js',
   'js/ui/meter.js',
   'js/ui/permission.js',
+  'js/ui/radio.js',
   'js/ui/router.js',
   'js/ui/toast.js',
   'js/views/practice.js',

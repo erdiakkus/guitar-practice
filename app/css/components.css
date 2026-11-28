@@ -136,6 +136,8 @@ dialog.sheet {
 dialog.sheet::backdrop { background: rgba(0, 0, 0, .5); }
 dialog.sheet .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--border); }
 @media (min-width: 600px) { dialog.sheet { max-width: 480px; margin: auto; border-radius: var(--r-lg); } }
+dialog.sheet .sheet-body { overflow-y: auto; max-height: calc(85dvh - 64px); padding-bottom: calc(var(--sp-4) + env(safe-area-inset-bottom)); }
+dialog.sheet h2:focus { outline: none; }
 
 /* Tuner meter */
 .meter { width: 100%; max-width: 360px; margin-inline: auto; }
@@ -165,6 +167,7 @@ dialog.sheet .sheet-head { display: flex; align-items: center; justify-content: 
 span.peg { cursor: default; }
 .headstock .peg[data-state="target"] { border-color: var(--accent); color: var(--accent); }
 .headstock .peg[data-state="tuned"] { background: var(--success); color: var(--on-success); }
+.headstock .peg[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--accent); }
 
 /* Note readout */
 .readout { text-align: center; }

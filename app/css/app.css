@@ -19,6 +19,9 @@
 .stub svg { width: 40px; height: 40px; }
 
 /* Tuner */
+.tuner-controls { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.tuning-btn { gap: var(--sp-2); }
+.tuning-btn .mono { font-weight: 400; }
 .tuner-stage { display: grid; gap: var(--sp-4); justify-items: center; }
 .tuner-stage > div { width: 100%; } /* the headstock and meter size to their container */
 .tuner-stage .meter { max-width: 280px; }
