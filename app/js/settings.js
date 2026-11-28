@@ -14,7 +14,7 @@ export function normaliseSettings(doc, def) {
   const gate = Number(doc.noiseGate);
   const kept = [];
   for (const t of Array.isArray(doc.customTunings) ? doc.customTunings : []) {
-    if (t && typeof t.id === 'string' && t.id.startsWith('custom-') && checkCustomTuning(t, kept).ok) kept.push({ id: t.id, name: t.name.trim(), group: 'custom', strings: [...t.strings] });
+    if (t && typeof t.id === 'string' && t.id.startsWith('custom-') && checkCustomTuning(t, kept).ok) kept.push({ id: t.id, name: t.name.trim(), group: 'custom', instrumentId: 'guitar6', strings: [...t.strings] });
   }
   const latency = Number(doc.latencyMs);
   return {
@@ -25,6 +25,7 @@ export function normaliseSettings(doc, def) {
     latencyMs: doc.latencyMs != null && latency >= 0 && latency <= 1000 ? Math.round(latency) : null,
     latencySource: doc.latencyMs != null && ['loopback', 'tap'].includes(doc.latencySource) ? doc.latencySource : 'estimate',
     tuner: { ...def.tuner, ...(doc.tuner || {}) },
+    theme: ['system', 'light', 'dark'].includes(doc.theme) ? doc.theme : 'system',
     customTunings: kept,
   };
 }

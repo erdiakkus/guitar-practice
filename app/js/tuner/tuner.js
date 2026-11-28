@@ -2,6 +2,7 @@
 // manual mode), smooths the pitch,
 // and marks a string tuned after it stays within IN_TUNE_CENTS for HOLD_MS.
 import { noteToHz, centsBetween, hzToNote } from '../dsp/notes.js';
+import { detectPitch } from '../dsp/pitch.js';
 import { IN_TUNE_CENTS } from '../ui/meter.js';
 
 export const HOLD_MS = 300;      // in tune for this long marks the string tuned
@@ -54,7 +55,10 @@ export class Tuner {
     const cents = centsBetween(hz, this.hz[this.string]);
     if (Math.abs(cents) <= IN_TUNE_CENTS) {
       if (this.inTuneSince == null) this.inTuneSince = now;
-      if (now - this.inTuneSince >= HOLD_MS) this.tuned[this.string] = true;
+      if (now - this.inTuneSince >= HOLD_MS) {
+        // Strings at the same pitch (a 12-string's unison pair) cannot be told apart: both are tuned.
+        this.hz.forEach((h, s) => { if (Math.abs(centsBetween(h, this.hz[this.string])) < 1) this.tuned[s] = true; });
+      }
     } else {
       this.inTuneSince = null;
     }
@@ -94,4 +98,22 @@ export class Chromatic {
     this.last = { state: held ? 'in-tune' : 'live', hz, name: n.name, octave: n.octave, cents: n.cents };
     return this.last;
   }
+}
+
+export const PITCH_WINDOW = 2048;
+
+/**
+ * Pitch for an instrument. win: the latest samples, at least PITCH_WINDOW * decimate long.
+ * cfg: the instrument's pitch settings ({ decimate, minHz, maxHz }); minRms: the noise gate.
+ * With decimate 2, pairs of samples are averaged (a gentle low-pass) before the analysis.
+ */
+export function instrumentPitch(win, sr, cfg, minRms) {
+  const d = cfg.decimate || 1;
+  let x = win.length === PITCH_WINDOW ? win : win.subarray(win.length - PITCH_WINDOW * d);
+  if (d > 1) {
+    const y = new Float32Array(PITCH_WINDOW);
+    for (let i = 0; i < PITCH_WINDOW; i++) { let sum = 0; for (let k = 0; k < d; k++) sum += x[i * d + k]; y[i] = sum / d; }
+    x = y;
+  }
+  return detectPitch(x, sr / d, { minHz: cfg.minHz, maxHz: cfg.maxHz, minRms });
 }

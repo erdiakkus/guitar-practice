@@ -83,8 +83,8 @@ test('practice: targets follow the one-bar count-in and alternate chords', () =>
   const t = targetsFor(ex, 60, 10);
   assert.equal(t.length, 8);
   assert.deepEqual(t.slice(0, 3).map((x) => [x.chord, x.time]), [['G:maj', 14], ['C:maj', 18], ['G:maj', 22]]);
-  for (const e of EXERCISES) for (const c of [...e.chords, ...e.candidates]) assert.ok(chordPcs(c).length >= 3);
-  for (const e of EXERCISES) for (const c of e.chords) assert.ok(e.candidates.includes(c));
+  for (const e of EXERCISES.filter((x) => x.type !== 'notes')) for (const c of [...e.chords, ...e.candidates]) assert.ok(chordPcs(c).length >= 3);
+  for (const e of EXERCISES.filter((x) => x.type !== 'notes')) for (const c of e.chords) assert.ok(e.candidates.includes(c));
 });
 
 test('practice: timing grades and points', () => {

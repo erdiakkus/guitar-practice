@@ -53,3 +53,30 @@ export function chordLongName(id) {
 export function voicingMidi(frets, tuning = STANDARD_TUNING) {
   return frets.flatMap((f, s) => (f < 0 ? [] : [parseNote(tuning[s]) + f]));
 }
+
+// Typed chord names (S09 search). Roots map to the root row's spelling; suffixes have the
+// usual aliases. Case matters only where it carries meaning (M7 is maj7, m7 is minor seventh).
+const ROOT_SPELLING = { C: 'C', 'C#': 'C#', Db: 'C#', D: 'D', 'D#': 'Eb', Eb: 'Eb', E: 'E', Fb: 'E', 'E#': 'F', F: 'F', 'F#': 'F#', Gb: 'F#', G: 'G', 'G#': 'Ab', Ab: 'Ab', A: 'A', 'A#': 'Bb', Bb: 'Bb', B: 'B', Cb: 'B', 'B#': 'C' };
+const SUFFIX = {
+  '': 'maj', maj: 'maj', M: 'maj', major: 'maj',
+  m: 'm', min: 'm', '-': 'm', minor: 'm',
+  7: '7', dom7: '7',
+  maj7: 'maj7', M7: 'maj7', 'Δ': 'maj7', 'Δ7': 'maj7', ma7: 'maj7',
+  m7: 'm7', min7: 'm7', '-7': 'm7',
+  sus2: 'sus2', sus4: 'sus4', sus: 'sus4',
+  5: '5',
+  dim: 'dim', '°': 'dim', o: 'dim',
+  aug: 'aug', '+': 'aug',
+  6: '6', 9: '9',
+};
+
+/** 'F#m7' -> 'F#:m7', 'Db' -> 'C#:maj', 'bbmaj7' -> 'Bb:maj7'; null when it is not a chord this app knows. */
+export function parseChordName(text) {
+  const m = /^\s*([A-Ga-g])([#♯b♭]?)\s*(.*?)\s*$/.exec(String(text));
+  if (!m) return null;
+  const acc = m[2] === '♯' ? '#' : m[2] === '♭' ? 'b' : m[2];
+  const root = ROOT_SPELLING[m[1].toUpperCase() + acc];
+  const raw = m[3].replace(/\s+/g, '');
+  const quality = Object.hasOwn(SUFFIX, raw) ? SUFFIX[raw] : Object.hasOwn(SUFFIX, raw.toLowerCase()) ? SUFFIX[raw.toLowerCase()] : null;
+  return root && quality ? `${root}:${quality}` : null;
+}

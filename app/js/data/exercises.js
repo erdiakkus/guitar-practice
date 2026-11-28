@@ -55,4 +55,35 @@ export const EXERCISES = [
   },
 ];
 
+// Single-note exercises: one note per beat, up and down. s: string index (0 = low E), f: fret.
+const n = (note, s, f) => ({ note, s, f });
+const UP_PENT = [n('E2', 0, 0), n('G2', 0, 3), n('A2', 1, 0), n('B2', 1, 2), n('D3', 2, 0), n('E3', 2, 2), n('G3', 3, 0), n('A3', 3, 2), n('B3', 4, 0), n('D4', 4, 3), n('E4', 5, 0), n('G4', 5, 3)];
+const UP_C = [n('C3', 1, 3), n('D3', 2, 0), n('E3', 2, 2), n('F3', 2, 3), n('G3', 3, 0), n('A3', 3, 2), n('B3', 4, 0), n('C4', 4, 1)];
+EXERCISES.push(
+  {
+    id: 'e-minor-pent',
+    type: 'notes',
+    name: 'E minor pentatonic',
+    description: 'Single notes in open position, one per beat, up and back down.',
+    notes: [...UP_PENT, ...[...UP_PENT].reverse()],
+    beatsPerBar: 4,
+    beatsPerNote: 1,
+    defaultBpm: 60,
+    minBpm: 40,
+    maxBpm: 120,
+  },
+  {
+    id: 'c-major-scale',
+    type: 'notes',
+    name: 'C major scale',
+    description: 'Single notes in open position, one per beat, up and back down.',
+    notes: [...UP_C, ...[...UP_C].reverse()],
+    beatsPerBar: 4,
+    beatsPerNote: 1,
+    defaultBpm: 60,
+    minBpm: 40,
+    maxBpm: 120,
+  },
+);
+
 export const exerciseById = (id) => EXERCISES.find((e) => e.id === id) || null;

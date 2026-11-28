@@ -10,6 +10,13 @@ export const POINTS = { onTime: 100, good: 70, off: 40 };
  */
 export function targetsFor(ex, bpm, t0, laps = 1) {
   const spb = 60 / bpm;
+  if (ex.type === 'notes') {
+    return Array.from({ length: ex.notes.length * laps }, (_, i) => {
+      const beat = ex.beatsPerBar + i * ex.beatsPerNote;
+      const pos = ex.notes[i % ex.notes.length];
+      return { i, note: pos.note, pos, beat, time: t0 + beat * spb };
+    });
+  }
   const changes = ((ex.bars * ex.beatsPerBar) / ex.beatsPerChord) * laps;
   return Array.from({ length: changes }, (_, i) => ({
     i,
@@ -17,6 +24,33 @@ export function targetsFor(ex, bpm, t0, laps = 1) {
     beat: ex.beatsPerBar + i * ex.beatsPerChord,
     time: t0 + (ex.beatsPerBar + i * ex.beatsPerChord) * spb,
   }));
+}
+
+/** Beats in one lap of an exercise (count-in not included). */
+export const lapBeats = (ex) => (ex.type === 'notes' ? ex.notes.length * ex.beatsPerNote : ex.bars * ex.beatsPerBar);
+
+// Streak and multiplier: every STREAK.every hits in a row add 1x, up to STREAK.max; a miss resets.
+export const STREAK = { every: 4, max: 5 };
+const multFor = (streak) => Math.min(STREAK.max, 1 + Math.floor(streak / STREAK.every));
+
+/** Results in order with { mult, points } multiplied; the longest run of hits; the current streak and multiplier. */
+export function withMultiplier(results) {
+  let streak = 0, best = 0;
+  const out = results.map((r) => {
+    const mult = multFor(streak);
+    const hit = r.status === 'hit';
+    streak = hit ? streak + 1 : 0;
+    best = Math.max(best, streak);
+    return { ...r, mult, points: hit ? r.points * mult : 0 };
+  });
+  return { results: out, bestStreak: best, streak, mult: multFor(streak) };
+}
+
+// Adaptive tempo: a good run speeds the next one up, a poor one slows it down.
+export const ADAPT = { up: 0.9, down: 0.6, step: 5 };
+export function adaptTempo(bpm, accuracy, ex) {
+  const next = accuracy >= ADAPT.up ? bpm + ADAPT.step : accuracy < ADAPT.down ? bpm - ADAPT.step : bpm;
+  return Math.min(ex.maxBpm, Math.max(ex.minBpm, next));
 }
 
 /**
@@ -48,7 +82,7 @@ export function judgeTarget(target, strums, used, verify) {
   if (best < 0) return { ...target, status: 'miss', offsetMs: null, grade: 'miss', points: 0 };
   used.add(best);
   const offsetMs = (strums[best].time - target.time) * 1000;
-  if (!verify(strums[best], target.chord).pass) return { ...target, status: 'wrong', offsetMs, grade: 'wrong', points: 0 };
+  if (!verify(strums[best], target.chord ?? target.note).pass) return { ...target, status: 'wrong', offsetMs, grade: 'wrong', points: 0 };
   return { ...target, status: 'hit', offsetMs, ...timingGrade(offsetMs) };
 }
 
@@ -68,10 +102,12 @@ export function summarise(results) {
     late: hits.filter((r) => r.grade === 'late').length,
     missed: results.length - hits.length,
   };
-  const perChord = {};
+  const perChord = {}; // per chord, or per note in a note exercise
   for (const r of results) {
-    perChord[r.chord] ||= { hit: 0, miss: 0 };
-    perChord[r.chord][r.status === 'hit' ? 'hit' : 'miss']++;
+    const key = r.chord ?? r.note;
+    perChord[key] ||= { hit: 0, miss: 0 };
+    perChord[key][r.status === 'hit' ? 'hit' : 'miss']++;
   }
-  return { score: results.reduce((s, r) => s + r.points, 0), accuracy, stars, split, perChord };
+  const m = withMultiplier(results);
+  return { score: m.results.reduce((s, r) => s + r.points, 0), accuracy, stars, split, perChord, bestStreak: m.bestStreak };
 }

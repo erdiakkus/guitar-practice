@@ -123,7 +123,7 @@ test('latency: median of the answered clicks, rejected when too few or too uneve
 test('exercises: chords have M0 shapes, laps keep the progression continuous, loop laps follow on', () => {
   const m0 = new Set(OPEN_VOICINGS.map((v) => v.chord));
   assert.equal(new Set(EXERCISES.map((e) => e.id)).size, EXERCISES.length);
-  for (const e of EXERCISES) {
+  for (const e of EXERCISES.filter((x) => x.type !== 'notes')) {
     for (const c of [...e.chords, ...e.candidates]) assert.ok(m0.has(c), `${e.id} ${c} uses a shape the chord check was tuned on`);
     const perLap = (e.bars * e.beatsPerBar) / e.beatsPerChord;
     assert.equal(perLap % e.chords.length, 0, `${e.id}: a lap ends on the last chord`);
