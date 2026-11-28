@@ -15,8 +15,6 @@
 .screen { display: flex; flex-direction: column; gap: var(--sp-5); }
 .screen .sub { color: var(--text-muted); font-size: var(--fs-sm); }
 .center { text-align: center; }
-.stub { display: grid; justify-items: center; gap: var(--sp-3); padding-top: var(--sp-7); color: var(--text-muted); text-align: center; }
-.stub svg { width: 40px; height: 40px; }
 
 /* Tuner */
 .tuner-controls { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
@@ -54,3 +52,21 @@ h1[tabindex="-1"]:focus { outline: none; }
 .metro .slider .btn { flex: none; }
 .metro-start { align-self: center; min-width: 200px; }
 .metro .chips { justify-content: center; }
+
+/* Chords */
+.chords-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
+@media (min-width: 960px) { .chords-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }
+.chord-detail { align-items: center; }
+.chord-title { display: flex; align-items: baseline; justify-content: center; gap: var(--sp-3); flex-wrap: wrap; }
+.chord-title h2 { font-size: var(--fs-display); line-height: 1.1; }
+.chord-detail.stack { gap: var(--sp-3); }
+.chord-big svg { width: 176px; height: auto; }
+@media (min-width: 600px) { .chord-big svg { width: 220px; } }
+.pager { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); }
+/* Phones: chord types in one scrolling row so the diagram and Play fit on one screen */
+@media (max-width: 599px) {
+  .chord-picker .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--sp-4)); padding-inline: var(--sp-4); }
+  .chord-picker .chips::-webkit-scrollbar { display: none; }
+  .chord-picker .chips button { flex: none; }
+}
+.flip { transform: scaleX(-1); }

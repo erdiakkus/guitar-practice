@@ -46,9 +46,9 @@ const ASSETS = [
   'js/ui/radio.js',
   'js/ui/router.js',
   'js/ui/toast.js',
+  'js/views/chords.js',
   'js/views/metronome.js',
   'js/views/practice.js',
-  'js/views/stub.js',
   'js/views/tuner.js',
 ];
 const DEV = self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';

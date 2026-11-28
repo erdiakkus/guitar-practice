@@ -1,9 +1,9 @@
 // App entry: tabs, routes, service worker.
 import { icon } from './ui/icons.js';
 import { route, startRouter } from './ui/router.js';
-import { stubView } from './views/stub.js';
 import { tunerView } from './views/tuner.js';
 import { metronomeView } from './views/metronome.js';
+import { chordsView } from './views/chords.js';
 import { practiceListView, practicePlayView, practiceResultView } from './views/practice.js';
 
 const TABS = [
@@ -17,7 +17,8 @@ tabs.innerHTML = TABS.map(([id, label, ic]) => `<a href="#/${id}" data-tab="${id
 
 route('/tuner', tunerView);
 route('/metronome', metronomeView);
-route('/chords', stubView('Chords', 'chords', 'The chord library is coming in the next build.'));
+route('/chords', chordsView);
+route('/chords/:root/:quality', chordsView);
 route('/practice', practiceListView);
 route('/practice/:id', practicePlayView);
 route('/practice/:id/result', practiceResultView);

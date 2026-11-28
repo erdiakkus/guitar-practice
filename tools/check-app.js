@@ -136,6 +136,45 @@ try {
   check(await page.inputValue('#m-bpm') === '120' && await page.locator('#m-beats [data-beat]').count() === 3 && await page.getAttribute('#m-beats [data-beat="1"]', 'data-level') === 'mute', 'tempo, meter and accents kept after a reload');
   check(!(await page.locator('#m-beats .now').count()), 'reload stops the metronome');
 
+  // S09 and S10 chords
+  await page.click('#tabs a[data-tab="chords"]');
+  await page.waitForSelector('#c-diagram svg');
+  check((await page.textContent('#c-name')) === 'C' && /C: x 3 2 0 1 0/.test(await page.getAttribute('#c-diagram svg', 'aria-label')), 'chords open on C major, open shape');
+  check(await page.locator('#c-root [role="radio"]').count() === 12 && await page.locator('#c-quality [role="radio"]').count() === 12, '12 roots and 12 chord types');
+  await page.click('#c-root [data-value="F#"]');
+  await page.click('#c-quality [data-value="m7"]');
+  check((await page.textContent('#c-name')) === 'F#m7' && page.url().endsWith('#/chords/F%23/m7'), `F#m7 shown and in the address (${page.url().split('#')[1]})`);
+  await page.focus('#c-root [data-value="F#"]');
+  await page.keyboard.press('ArrowRight');
+  check((await page.textContent('#c-name')) === 'Gm7' && await page.evaluate(() => document.activeElement?.dataset?.value) === 'G', 'arrow key moves the root to G and keeps focus');
+  check(await page.locator('#c-prev').isDisabled(), 'previous voicing disabled on the first');
+  const first = await page.getAttribute('#c-diagram svg', 'aria-label');
+  await page.click('#c-next');
+  check((await page.getAttribute('#c-diagram svg', 'aria-label')) !== first && /2 of/.test(await page.textContent('#c-pos')), `voicing pager shows another shape (${await page.textContent('#c-pos')})`);
+  await page.click('#c-play');
+  check(!!(await page.getAttribute('#view', 'data-played')), 'Play strums the voicing');
+  const sweep = await page.evaluate(() => {
+    const bad = [];
+    for (const r of document.querySelectorAll('#c-root [role="radio"]')) {
+      r.click();
+      for (const q of document.querySelectorAll('#c-quality [role="radio"]')) {
+        q.click();
+        const svg = document.querySelector('#c-diagram svg');
+        if (!svg || !/\d of \d/.test(document.querySelector('#c-pos').textContent)) bad.push(`${r.dataset.value}:${q.dataset.value}`);
+      }
+    }
+    return bad;
+  });
+  check(sweep.length === 0, `every root and chord type shows a diagram${sweep.length ? `: missing ${sweep.join(' ')}` : ''}`);
+  await page.goto(`${base}#/chords/Bb/9`, { waitUntil: 'networkidle' });
+  check((await page.textContent('#c-name')) === 'Bb9' && await page.getAttribute('#c-root [data-value="Bb"]', 'aria-checked') === 'true', 'a chord address opens that chord');
+  await page.goto(`${base}#/chords/F/maj`, { waitUntil: 'networkidle' });
+  const playBottom = await page.evaluate(() => document.getElementById('c-play').getBoundingClientRect().bottom);
+  const tabsTopC = await page.evaluate(() => document.getElementById('tabs').getBoundingClientRect().top);
+  check(playBottom <= tabsTopC, `diagram and Play visible above the tab bar on a 390 x 844 phone (${Math.round(playBottom)} <= ${Math.round(tabsTopC)})`);
+  await page.screenshot({ path: join(SHOTS, 'S09_S10_chords_phone_dark.png') });
+  await noScroll('chords');
+
   // Practice list
   await page.click('#tabs a[data-tab="practice"]');
   await page.waitForSelector('[data-ex="g-c"]');
