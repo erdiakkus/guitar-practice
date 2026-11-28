@@ -1,6 +1,7 @@
 // On-device store: one versioned JSON document per key in localStorage.
 // Unreadable documents are kept under <key>_corrupt_<date> and replaced by defaults.
 // Storage that throws (private mode, blocked site data) falls back to memory.
+import { normaliseMetronome } from './metronome/meter.js';
 
 export const DEFAULTS = {
   ga_settings_v1: {
@@ -13,13 +14,17 @@ export const DEFAULTS = {
     tuner: { instrumentId: 'guitar6', tuningId: 'standard', mode: 'auto' },
   },
   ga_practice_v1: { v: 1, attempts: [], best: {}, lastBpm: {} },
+  ga_metronome_v1: { v: 1, bpm: 100, meter: { beats: 4, unit: 4 }, accents: ['accent', 'normal', 'normal', 'normal'] },
 };
 
 const MAX_ATTEMPTS = 500;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 // Forward migrations per key: { [fromVersion]: (doc) => doc at fromVersion + 1 }
-const MIGRATIONS = { ga_settings_v1: {}, ga_practice_v1: {} };
+const MIGRATIONS = { ga_settings_v1: {}, ga_practice_v1: {}, ga_metronome_v1: {} };
+
+// Rules applied after every load, so a stored document can never break them.
+const NORMALISE = { ga_metronome_v1: normaliseMetronome };
 
 export function createStore(storage) {
   const memory = new Map();
@@ -38,7 +43,8 @@ export function createStore(storage) {
       return clone(def);
     }
     while (doc.v < def.v) doc = MIGRATIONS[key][doc.v](doc);
-    return { ...clone(def), ...doc };
+    const merged = { ...clone(def), ...doc };
+    return NORMALISE[key] ? NORMALISE[key](merged, def) : merged;
   }
 
   function save(key, doc) {

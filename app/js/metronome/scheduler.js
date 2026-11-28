@@ -26,6 +26,15 @@ export class BeatScheduler {
     }
   }
 
+  /** Changes tempo: beats already scheduled stay; the next one follows the last at the new period. */
+  setBpm(bpm) {
+    if (this.t0 != null && this.next > 0) {
+      const last = this.next - 1;
+      this.t0 = beatTime(this.t0, this.bpm, last) - (last * 60) / bpm;
+    }
+    this.bpm = bpm;
+  }
+
   stop() {
     clearInterval(this.timer);
     this.timer = null;

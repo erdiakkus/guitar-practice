@@ -1,4 +1,5 @@
-// Tuner logic (pure): picks the target string in auto mode, smooths the pitch,
+// Tuner logic (pure): picks the target string in auto mode (or uses the chosen one in
+// manual mode), smooths the pitch,
 // and marks a string tuned after it stays within IN_TUNE_CENTS for HOLD_MS.
 import { noteToHz, centsBetween } from '../dsp/notes.js';
 import { IN_TUNE_CENTS } from '../ui/meter.js';
@@ -10,8 +11,8 @@ const KEEP_CENTS = 250;          // beyond this the current string is dropped
 const SMOOTH = 5;                // median of the last readings
 
 export class Tuner {
-  /** notes: tuning low to high, e.g. ['E2','A2','D3','G3','B3','E4'] */
-  constructor(notes, { a4 = 440 } = {}) {
+  /** notes: tuning low to high, e.g. ['E2','A2','D3','G3','B3','E4']; target: string index (manual) or null (auto) */
+  constructor(notes, { a4 = 440, target = null } = {}) {
     this.notes = notes;
     this.hz = notes.map((n) => noteToHz(n, a4));
     this.tuned = notes.map(() => false);
@@ -19,6 +20,16 @@ export class Tuner {
     this.recent = [];
     this.inTuneSince = null;
     this.lastPitchAt = -Infinity;
+    this.target = target;
+    if (target != null) this.string = target;
+  }
+
+  /** Manual mode: compare against this string only; null returns to auto. */
+  setTarget(target) {
+    this.target = target;
+    this.string = target ?? -1;
+    this.recent = [];
+    this.inTuneSince = null;
   }
 
   /** pitch: { hz } or null; now: ms. Returns { state, string, cents, tuned }. */
@@ -34,7 +45,9 @@ export class Tuner {
 
     const dist = this.hz.map((h) => Math.abs(centsBetween(hz, h)));
     const nearest = dist.indexOf(Math.min(...dist));
-    if (this.string < 0 || dist[this.string] > KEEP_CENTS || dist[nearest] < dist[this.string] - SWITCH_CENTS) {
+    if (this.target != null) {
+      this.string = this.target;
+    } else if (this.string < 0 || dist[this.string] > KEEP_CENTS || dist[nearest] < dist[this.string] - SWITCH_CENTS) {
       if (nearest !== this.string) { this.inTuneSince = null; this.recent = [pitch.hz]; }
       this.string = nearest;
     }
