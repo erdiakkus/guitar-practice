@@ -82,7 +82,7 @@ test('store: ga_metronome_v1 keeps one accent per beat and a valid tempo whateve
   st.setItem('ga_metronome_v1', JSON.stringify({ v: 1, bpm: 'x', meter: { beats: 11, unit: 4 }, accents: [] }));
   m = s.load('ga_metronome_v1');
   assert.equal(m.bpm, 100); assert.deepEqual(m.meter, { beats: 4, unit: 4 }); assert.equal(m.accents.length, 4);
-  const good = { v: 1, bpm: 72, meter: { beats: 6, unit: 8 }, accents: ['accent', 'mute', 'normal', 'accent', 'normal', 'mute'] };
+  const good = { ...DEFAULTS.ga_metronome_v1, bpm: 72, meter: { beats: 6, unit: 8 }, accents: ['accent', 'mute', 'normal', 'accent', 'normal', 'mute'] };
   s.save('ga_metronome_v1', good);
   assert.deepEqual(s.load('ga_metronome_v1'), good);
   assert.deepEqual(normaliseMetronome({ ...good }, DEFAULTS.ga_metronome_v1), good);

@@ -4,10 +4,13 @@
 export const TIMING = { before: 150, after: 250, onTime: 40, good: 90 }; // ms
 export const POINTS = { onTime: 100, good: 70, off: 40 };
 
-/** Chord-change targets after a one-bar count-in. t0: audio time of the first count-in beat. */
-export function targetsFor(ex, bpm, t0) {
+/**
+ * Chord-change targets after a one-bar count-in. t0: audio time of the first count-in beat.
+ * laps: how many times the exercise runs back to back (loop mode adds laps as it goes).
+ */
+export function targetsFor(ex, bpm, t0, laps = 1) {
   const spb = 60 / bpm;
-  const changes = (ex.bars * ex.beatsPerBar) / ex.beatsPerChord;
+  const changes = ((ex.bars * ex.beatsPerBar) / ex.beatsPerChord) * laps;
   return Array.from({ length: changes }, (_, i) => ({
     i,
     chord: ex.chords[i % ex.chords.length],

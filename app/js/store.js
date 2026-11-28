@@ -2,6 +2,7 @@
 // Unreadable documents are kept under <key>_corrupt_<date> and replaced by defaults.
 // Storage that throws (private mode, blocked site data) falls back to memory.
 import { normaliseMetronome } from './metronome/meter.js';
+import { normaliseSettings } from './settings.js';
 
 export const DEFAULTS = {
   ga_settings_v1: {
@@ -11,20 +12,35 @@ export const DEFAULTS = {
     latencyMs: null,
     latencySource: 'estimate',
     theme: 'system',
+    noiseGate: 0.5,
     tuner: { instrumentId: 'guitar6', tuningId: 'standard', mode: 'auto' },
+    customTunings: [],
   },
   ga_practice_v1: { v: 1, attempts: [], best: {}, lastBpm: {} },
-  ga_metronome_v1: { v: 1, bpm: 100, meter: { beats: 4, unit: 4 }, accents: ['accent', 'normal', 'normal', 'normal'] },
+  ga_metronome_v1: {
+    v: 1,
+    bpm: 100,
+    meter: { beats: 4, unit: 4 },
+    accents: ['accent', 'normal', 'normal', 'normal'],
+    subdivision: 'quarter',
+    sound: 'click',
+    volume: 80,
+    countInBars: 0,
+    training: { playBars: 0, muteBars: 0, rampBpm: 0, rampEveryBars: 4, maxBpm: 300, stopAfterBars: 0 },
+  },
+  ga_quiz_v1: { v: 1, bestStreak: { shape: 0, ear: 0 }, chordSet: 'open-major-minor', mode: 'shape' },
 };
+
+export const KEYS = Object.keys(DEFAULTS);
 
 const MAX_ATTEMPTS = 500;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 // Forward migrations per key: { [fromVersion]: (doc) => doc at fromVersion + 1 }
-const MIGRATIONS = { ga_settings_v1: {}, ga_practice_v1: {}, ga_metronome_v1: {} };
+const MIGRATIONS = { ga_settings_v1: {}, ga_practice_v1: {}, ga_metronome_v1: {}, ga_quiz_v1: {} };
 
 // Rules applied after every load, so a stored document can never break them.
-const NORMALISE = { ga_metronome_v1: normaliseMetronome };
+const NORMALISE = { ga_metronome_v1: normaliseMetronome, ga_settings_v1: normaliseSettings };
 
 export function createStore(storage) {
   const memory = new Map();
@@ -64,7 +80,27 @@ export function createStore(storage) {
     return { attempt, newBest };
   }
 
-  return { load, save, addAttempt };
+  /** Every document as one JSON-ready object, for a backup file. */
+  function exportAll(now = new Date()) {
+    return { app: 'guitar-practice', exportedAt: now.toISOString(), docs: Object.fromEntries(KEYS.map((k) => [k, load(k)])) };
+  }
+
+  /**
+   * Restores a backup made by exportAll. Every document is checked before anything is written,
+   * so a bad file changes nothing. Throws Error with a message for the user.
+   */
+  function importAll(data) {
+    if (!data || data.app !== 'guitar-practice' || typeof data.docs !== 'object' || !data.docs) throw new Error('This is not a backup from this app.');
+    const docs = Object.entries(data.docs).filter(([k]) => KEYS.includes(k));
+    if (!docs.length) throw new Error('The backup holds no data.');
+    for (const [k, doc] of docs) {
+      if (!doc || typeof doc !== 'object' || typeof doc.v !== 'number' || doc.v > DEFAULTS[k].v) throw new Error('The backup is damaged or from a newer version of the app.');
+    }
+    for (const [k, doc] of docs) save(k, doc);
+    return docs.map(([k]) => k);
+  }
+
+  return { load, save, addAttempt, exportAll, importAll };
 }
 
 const fallback = { getItem: () => null, setItem: () => { throw new Error('no storage'); } };

@@ -26,12 +26,13 @@ export class BeatScheduler {
     }
   }
 
-  /** Changes tempo: beats already scheduled stay; the next one follows the last at the new period. */
-  setBpm(bpm) {
-    if (this.t0 != null && this.next > 0) {
-      const last = this.next - 1;
-      this.t0 = beatTime(this.t0, this.bpm, last) - (last * 60) / bpm;
-    }
+  /**
+   * Changes tempo. Beats up to `anchor` keep their times; later ones follow at the new period.
+   * The default anchor is the last beat already scheduled. Inside onBeat(i), pass i so that
+   * beat i is the first of the new tempo (a ramp that starts on a bar line).
+   */
+  setBpm(bpm, anchor = this.next - 1) {
+    if (this.t0 != null && anchor >= 0) this.t0 = beatTime(this.t0, this.bpm, anchor) - (anchor * 60) / bpm;
     this.bpm = bpm;
   }
 
