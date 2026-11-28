@@ -9,6 +9,8 @@ import { icon } from '../ui/icons.js';
 import { store } from '../store.js';
 
 const KEY = 'ga_quiz_v1';
+export const QUESTION_SECONDS = 20;
+const LOW_SECONDS = 5;
 
 export const quizView = {
   enter(el) {
@@ -16,7 +18,9 @@ export const quizView = {
     const mirror = store.load('ga_settings_v1').leftHanded;
     let mode = MODES[doc.mode] ? doc.mode : 'shape';
     let set = setById(doc.chordSet);
-    let q = null, score = 0, asked = 0, streak = 0;
+    let q = null, score = 0, asked = 0, streak = 0, timerRaf = 0;
+    let timer = doc.timer === true;
+    const stopTimer = () => { cancelAnimationFrame(timerRaf); timerRaf = 0; };
 
     el.innerHTML = `<div class="content screen">
       <header class="topbar"><a class="btn icon ghost" href="#/chords" aria-label="Back">${icon('back')}</a><h1>Chord quiz</h1>
@@ -28,6 +32,7 @@ export const quizView = {
 
     function intro() {
       stopVoicing();
+      stopTimer();
       body.innerHTML = `<div class="stack">
         <h2 class="label-caps">Mode</h2>
         ${radioGroup({ label: 'Quiz mode', id: 'q-mode', value: mode, options: Object.entries(MODES) })}
@@ -35,6 +40,7 @@ export const quizView = {
         <ul class="list card flush"><li><div role="radiogroup" aria-labelledby="q-sets-label" id="q-sets">${CHORD_SETS.map((s) => `
           <button type="button" role="radio" data-set="${s.id}" aria-checked="${s.id === set.id}">${icon('check', { cls: 'check' })}${s.name}<span class="detail">${s.chords.length} chords</span></button>`).join('')}
         </div></li></ul>
+        <button class="switch" type="button" role="switch" id="q-timer" aria-checked="${timer}"><span class="track"></span><span>Timer: ${QUESTION_SECONDS} seconds per question</span></button>
         <p class="small muted" id="q-best"></p>
         <button class="btn primary lg" type="button" id="q-start">${icon('play')}Start</button></div>`;
       const showBest = () => { body.querySelector('#q-best').textContent = `Best streak, ${MODES[mode].toLowerCase()}: ${store.load(KEY).bestStreak[mode]}`; };
@@ -46,6 +52,11 @@ export const quizView = {
         set = setById(b.dataset.set);
         body.querySelectorAll('[data-set]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
         saveChoice();
+      });
+      body.querySelector('#q-timer').addEventListener('click', (e) => {
+        timer = e.currentTarget.getAttribute('aria-checked') !== 'true';
+        e.currentTarget.setAttribute('aria-checked', String(timer));
+        const d = store.load(KEY); d.timer = timer; store.save(KEY, d);
       });
       body.querySelector('#q-start').addEventListener('click', () => { score = 0; asked = 0; streak = 0; q = null; next(); });
     }
@@ -62,6 +73,7 @@ export const quizView = {
       body.innerHTML = `<div class="stack quiz">
         <div class="row quiz-status small"><span>Score <strong class="num" id="q-score">${score} of ${asked}</strong></span><span>Streak <strong class="num" id="q-streak">${streak}</strong></span></div>
         <section class="card stack quiz-card" aria-labelledby="q-ask">
+          ${timer ? `<div class="progress countdown" role="progressbar" aria-label="Time left" aria-valuemin="0" aria-valuemax="${QUESTION_SECONDS}" aria-valuenow="${QUESTION_SECONDS}"><span id="q-time"></span></div>` : ''}
           <h2 id="q-ask" tabindex="-1">${mode === 'shape' ? 'Which chord is this?' : 'Which chord do you hear?'}</h2>
           ${mode === 'shape'
             ? `<div class="chord-big">${renderChord({ ...v, name: '?' }, { mirror, showName: false }).replace(/aria-label="[^"]*"/, 'aria-label="Chord diagram, name hidden"')}</div>`
@@ -82,10 +94,29 @@ export const quizView = {
       });
       body.querySelector('#q-next').addEventListener('click', next);
       body.querySelector('#q-finish').addEventListener('click', intro);
+      if (timer) startTimer();
     }
 
+    function startTimer() {
+      stopTimer();
+      const bar = body.querySelector('.countdown'), fill = body.querySelector('#q-time');
+      const end = performance.now() + QUESTION_SECONDS * 1000;
+      let shown = QUESTION_SECONDS;
+      const tick = () => {
+        const left = Math.max(0, (end - performance.now()) / 1000);
+        fill.style.setProperty('--value', `${(left / QUESTION_SECONDS) * 100}%`);
+        bar.classList.toggle('low', left <= LOW_SECONDS);
+        if (Math.ceil(left) !== shown) { shown = Math.ceil(left); bar.setAttribute('aria-valuenow', String(shown)); }
+        if (left <= 0) { timerRaf = 0; answer(null); return; }
+        timerRaf = requestAnimationFrame(tick);
+      };
+      timerRaf = requestAnimationFrame(tick);
+    }
+
+    /** b: the chosen answer button, or null when the time ran out. */
     function answer(b) {
-      const right = b.dataset.answer === q.chord;
+      stopTimer();
+      const right = !!b && b.dataset.answer === q.chord;
       asked++;
       if (right) score++;
       streak = right ? streak + 1 : 0;
@@ -97,7 +128,7 @@ export const quizView = {
         if (x.dataset.answer === q.chord) { x.classList.add('correct'); x.insertAdjacentHTML('afterbegin', icon('check')); }
         else if (x === b) { x.classList.add('wrong'); x.insertAdjacentHTML('afterbegin', icon('close')); }
       });
-      const text = right ? `Correct, ${chordLongName(q.chord)}.${best ? ' New best streak.' : ''}` : `Not quite: it was ${chordLongName(q.chord)}.`;
+      const text = right ? `Correct, ${chordLongName(q.chord)}.${best ? ' New best streak.' : ''}` : b ? `Not quite: it was ${chordLongName(q.chord)}.` : `Time is up: it was ${chordLongName(q.chord)}.`;
       body.querySelector('#q-feedback').textContent = text;
       body.querySelector('#q-score').textContent = `${score} of ${asked}`;
       body.querySelector('#q-streak').textContent = String(streak);
@@ -108,6 +139,6 @@ export const quizView = {
     }
 
     intro();
-    return stopVoicing;
+    return () => { stopTimer(); stopVoicing(); };
   },
 };

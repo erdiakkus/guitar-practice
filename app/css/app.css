@@ -128,3 +128,13 @@ label.btn { cursor: pointer; }
 .fretboard .marker { stroke: var(--text-muted); fill: none; stroke-width: 1.8; }
 .fretboard .string-name { fill: var(--text-muted); font-size: 12px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
 .fretboard .fret-no { fill: var(--text-muted); font-size: 10px; text-anchor: middle; }
+
+/* Chords: search, view switch, fretboard */
+.chord-search { display: flex; gap: var(--sp-2); }
+.chord-search input { flex: 1; min-width: 0; min-height: var(--tap-min); padding: 0 var(--sp-3); border: 1px solid var(--border-input); border-radius: var(--r-pill); background: var(--bg); color: var(--text); }
+.chord-search input[aria-invalid="true"] { border-color: var(--danger); }
+.chord-picker .field-error:empty { display: none; }
+.chord-extras { justify-content: center; }
+.chord-big.wide { width: 100%; overflow-x: auto; }
+.chord-big.wide svg { width: 100%; min-width: 540px; height: auto; }
+.countdown { margin-bottom: var(--sp-2); }

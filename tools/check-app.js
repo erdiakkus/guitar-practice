@@ -406,6 +406,48 @@ try {
   const qdoc = JSON.parse(await page.evaluate(() => localStorage.getItem('ga_quiz_v1')));
   check(qdoc.mode === 'ear' && qdoc.chordSet === 'open-minor', 'quiz mode and chord set kept');
 
+  // M4 chords: search, fretboard view, arpeggio
+  await page.goto(`${base}#/chords/C/maj`, { waitUntil: 'networkidle' });
+  await page.fill('#c-find', 'F#m7'); await page.press('#c-find', 'Enter');
+  check((await page.textContent('#c-name')) === 'F#m7' && await page.getAttribute('#c-root [data-value="F#"]', 'aria-checked') === 'true' && await page.getAttribute('#c-quality [data-value="m7"]', 'aria-checked') === 'true', 'search "F#m7" opens F#m7 and moves the picker');
+  await page.fill('#c-find', 'bbmaj7'); await page.press('#c-find', 'Enter');
+  check((await page.textContent('#c-name')) === 'Bbmaj7', 'search "bbmaj7" opens Bbmaj7');
+  await page.fill('#c-find', 'H7'); await page.press('#c-find', 'Enter');
+  check((await page.textContent('#c-name')) === 'Bbmaj7' && /No chord called "H7"/.test(await page.textContent('#c-find-msg')) && await page.getAttribute('#c-find', 'aria-invalid') === 'true', 'unknown name: message, chord unchanged');
+  await page.fill('#c-find', 'Db'); await page.press('#c-find', 'Enter');
+  check((await page.textContent('#c-name')) === 'C#' && (await page.textContent('#c-find-msg')) === '', 'search "Db" opens C# (the root row spelling) and clears the message');
+  await page.click('#c-view [data-value="fretboard"]');
+  check(await page.locator('#c-diagram svg.fretboard').count() === 1 && /on the fretboard/.test(await page.getAttribute('#c-diagram svg', 'aria-label')), 'fretboard view shows the voicing on the neck');
+  await page.click('#c-next');
+  check(await page.locator('#c-diagram svg.fretboard').count() === 1, 'fretboard view stays while paging voicings');
+  const shapeInView = await page.evaluate(() => {
+    const box = document.getElementById('c-diagram'), b = box.getBoundingClientRect();
+    return [...box.querySelectorAll('.dot')].every((d) => { const r = d.getBoundingClientRect(); return r.left >= b.left - 1 && r.right <= b.right + 1; });
+  });
+  check(shapeInView, 'the neck scrolls so the whole shape is in view on a phone');
+  await page.click('#c-arp');
+  check(/:arp@/.test(await page.getAttribute('#view', 'data-played')), 'Arpeggio plays the voicing string by string');
+  await page.screenshot({ path: join(SHOTS, 'S10_fretboard_phone_dark.png') });
+  await noScroll('fretboard view');
+  await page.reload({ waitUntil: 'networkidle' });
+  check(await page.locator('#c-diagram svg.fretboard').count() === 1, 'fretboard view kept after a reload');
+  await page.click('#c-view [data-value="diagram"]');
+
+  // Quiz countdown: let one question run out
+  await page.goto(`${base}#/chords/quiz`, { waitUntil: 'networkidle' });
+  await page.click('#q-timer');
+  await page.click('#q-mode [data-value="shape"]');
+  await page.click('#q-start');
+  await page.waitForSelector('.countdown');
+  await page.waitForSelector('.countdown.low', { timeout: 20000 });
+  check(true, 'countdown turns to warning in the last seconds');
+  await page.screenshot({ path: join(SHOTS, 'S11_quiz_timer_phone_dark.png') });
+  await page.waitForFunction(() => /Time is up/.test(document.getElementById('q-feedback')?.textContent || ''), null, { timeout: 8000 });
+  check((await page.textContent('#q-score')) === '0 of 1' && await page.locator('.answer.correct').count() === 1 && await page.locator('.answer[disabled]').count() === await page.locator('.answer').count(), 'time out counts as wrong and shows the answer');
+  await page.click('#q-finish');
+  await page.click('#q-timer');
+  check(JSON.parse(await page.evaluate(() => localStorage.getItem('ga_quiz_v1'))).timer === false, 'timer switch saved');
+
   // Practice list
   await page.click('#tabs a[data-tab="practice"]');
   await page.waitForSelector('[data-ex="g-c"]');

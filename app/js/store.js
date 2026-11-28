@@ -28,7 +28,7 @@ export const DEFAULTS = {
     countInBars: 0,
     training: { playBars: 0, muteBars: 0, rampBpm: 0, rampEveryBars: 4, maxBpm: 300, stopAfterBars: 0 },
   },
-  ga_quiz_v1: { v: 1, bestStreak: { shape: 0, ear: 0 }, chordSet: 'open-major-minor', mode: 'shape' },
+  ga_quiz_v1: { v: 1, bestStreak: { shape: 0, ear: 0 }, chordSet: 'open-major-minor', mode: 'shape', timer: false },
 };
 
 export const KEYS = Object.keys(DEFAULTS);

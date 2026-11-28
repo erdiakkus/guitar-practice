@@ -26,6 +26,7 @@ export function normaliseSettings(doc, def) {
     latencySource: doc.latencyMs != null && ['loopback', 'tap'].includes(doc.latencySource) ? doc.latencySource : 'estimate',
     tuner: { ...def.tuner, ...(doc.tuner || {}) },
     theme: ['system', 'light', 'dark'].includes(doc.theme) ? doc.theme : 'system',
+    chordView: doc.chordView === 'fretboard' ? 'fretboard' : 'diagram',
     customTunings: kept,
   };
 }
