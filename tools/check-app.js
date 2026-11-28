@@ -361,7 +361,6 @@ try {
   for (let i = 0; i < 12; i++) await page.click('[data-ex="g-c"] [data-step="5"]');
   check((await page.textContent('[data-ex="g-c"] [data-bpm]')) === '120', 'tempo stepper reaches the 120 BPM maximum');
   check(await page.locator('[data-ex="g-c"] [data-step="5"]').isDisabled(), 'faster button disabled at the maximum');
-  await page.screenshot({ path: join(SHOTS, 'S12_practice_list_phone_dark.png'), fullPage: true });
   await noScroll('practice list');
 
   // Practice play to result
@@ -383,6 +382,32 @@ try {
   await page.screenshot({ path: join(SHOTS, 'S14_result_desktop_dark.png') });
   await noScroll('result at 1440 px');
   await page.setViewportSize({ width: 390, height: 844 });
+
+  // M3 practice: four exercises, recent attempts, loop mode
+  await page.goto(`${base}#/practice`, { waitUntil: 'networkidle' });
+  check(await page.locator('[data-ex]').count() === 4, 'four exercises listed');
+  check(await page.locator('[data-ex="g-c"] details.recent tbody tr').count() === 1, 'G to C shows its recent attempt');
+  check(/No points scored yet/.test(await page.textContent('[data-ex="g-c"]')), 'a zero-point run is not called "not played"');
+  const rowH = await page.evaluate(() => { const r = [...document.querySelectorAll('[data-ex="em-c-g-d"] .chord-card')].map((c) => c.getBoundingClientRect().top); return new Set(r.map(Math.round)).size; });
+  check(rowH === 1, `four diagrams fit one row on a phone (${rowH} rows)`);
+  await page.click('[data-ex="g-c"] details.recent summary');
+  await page.screenshot({ path: join(SHOTS, 'S12_practice_list_phone_dark.png'), fullPage: true });
+  await page.click('#p-loop');
+  check(await page.getAttribute('#p-loop', 'aria-checked') === 'true', 'loop switch on');
+  for (let i = 0; i < 12; i++) await page.click('[data-ex="em-c-g-d"] [data-step="5"]');
+  await page.click('[data-ex="em-c-g-d"] [data-start]');
+  await page.waitForSelector('[data-strip] .block', { timeout: 10000 });
+  check(await page.locator('[data-strip] .block').count() === 8, 'loop starts with one lap of 8 changes');
+  await page.waitForFunction(() => document.querySelectorAll('[data-strip] .block').length === 16, null, { timeout: 15000 }).catch(() => {});
+  check(await page.locator('[data-strip] .block').count() === 16, 'loop adds the next lap before the first ends');
+  await page.waitForTimeout(1500);
+  await page.click('[data-stop]');
+  await page.waitForURL(/#\/practice\/em-c-g-d\/result/, { timeout: 5000 }).catch(() => {});
+  const loopAttempt = await page.evaluate(() => JSON.parse(localStorage.getItem('ga_practice_v1')).attempts[0]);
+  check(loopAttempt && loopAttempt.exerciseId === 'em-c-g-d' && loopAttempt.mode === 'loop' && loopAttempt.offsetsMs.length >= 5, `Stop in loop mode scores the changes played (${loopAttempt && loopAttempt.offsetsMs.length} changes)`);
+  check(/loop/.test(await page.textContent('#view')), 'result says it was a loop');
+  await page.goto(`${base}#/practice`, { waitUntil: 'networkidle' });
+  await page.click('#p-loop');
 
   // Offline reload
   await page.evaluate(() => navigator.serviceWorker.ready);

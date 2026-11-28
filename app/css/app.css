@@ -37,6 +37,9 @@ h1[tabindex="-1"]:focus { outline: none; }
 
 /* Practice */
 .chord-pair { display: flex; gap: var(--sp-3); justify-content: center; flex-wrap: wrap; }
+.chord-pair.many { gap: var(--sp-2); }
+.chord-pair.many .chord-card { padding: var(--sp-1); }
+.chord-pair.many svg { width: 56px; height: auto; }
 .play-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .play-chords { display: flex; gap: var(--sp-4); justify-content: center; align-items: flex-end; }
 .play-chords .chord-card svg { width: 132px; height: auto; }
@@ -94,3 +97,10 @@ h1[tabindex="-1"]:focus { outline: none; }
 .quiz-card { align-items: stretch; text-align: center; }
 .quiz-card .chord-big { display: flex; justify-content: center; }
 .quiz-card #q-play { align-self: center; }
+
+/* Practice: recent attempts */
+.recent summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; font-weight: 600; }
+.recent-table { width: 100%; border-collapse: collapse; }
+.recent-table th { text-align: left; font-weight: 600; color: var(--text-muted); }
+.recent-table th, .recent-table td { padding: var(--sp-1) var(--sp-2) var(--sp-1) 0; border-bottom: 1px solid var(--border); }
+.recent-table td:last-child { color: var(--warning); letter-spacing: .1em; }

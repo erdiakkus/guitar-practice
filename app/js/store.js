@@ -16,7 +16,7 @@ export const DEFAULTS = {
     tuner: { instrumentId: 'guitar6', tuningId: 'standard', mode: 'auto' },
     customTunings: [],
   },
-  ga_practice_v1: { v: 1, attempts: [], best: {}, lastBpm: {} },
+  ga_practice_v1: { v: 1, attempts: [], best: {}, lastBpm: {}, loop: false },
   ga_metronome_v1: {
     v: 1,
     bpm: 100,

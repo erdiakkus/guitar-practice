@@ -22,6 +22,17 @@ const PX_PER_BEAT = 48;
 const voicingOf = (id) => OPEN_VOICINGS.find((v) => v.chord === id);
 const diagram = (id, opts = {}) => renderChord({ ...voicingOf(id), name: chordName(id) }, { mirror: store.load('ga_settings_v1').leftHanded, ...opts });
 const bpmFor = (ex) => store.load('ga_practice_v1').lastBpm[ex.id] || ex.defaultBpm;
+const RECENT = 10;
+const when = (iso) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+function recentList(p, id) {
+  const rows = p.attempts.filter((a) => a.exerciseId === id).slice(0, RECENT);
+  if (!rows.length) return '';
+  return `<details class="recent"><summary class="small">Recent attempts</summary>
+    <table class="recent-table small"><thead><tr><th scope="col">When</th><th scope="col">Tempo</th><th scope="col">Score</th><th scope="col">Stars</th></tr></thead><tbody>
+    ${rows.map((a) => `<tr><td>${when(a.at)}</td><td class="num">${a.bpm}</td><td class="num">${a.score}${a.mode === 'loop' ? ' <span class="muted">loop</span>' : ''}</td><td><span class="visually-hidden">${a.stars} of 3</span><span aria-hidden="true">${'★'.repeat(a.stars)}${'☆'.repeat(3 - a.stars)}</span></td></tr>`).join('')}
+    </tbody></table></details>`;
+}
 
 /** Opens the mic inside the user's tap, then starts the exercise. Shows the mic card on failure. */
 async function startExercise(id, errorBox) {
@@ -40,13 +51,14 @@ async function startExercise(id, errorBox) {
 export const practiceListView = {
   enter(el) {
     const p = store.load('ga_practice_v1');
-    el.innerHTML = `<div class="content screen"><header class="topbar"><h1>Practice</h1></header>
+    el.innerHTML = `<div class="content screen"><header class="topbar"><h1>Practice</h1><a class="btn icon ghost" href="#/settings" aria-label="Settings">${icon('settings')}</a></header>
+      <button class="switch" type="button" role="switch" id="p-loop" aria-checked="${p.loop === true}"><span class="track"></span><span>Loop: keep playing until I stop</span></button>
       ${EXERCISES.map((ex) => {
         const best = p.best[ex.id];
         return `<section class="card stack" data-ex="${ex.id}">
           <div><h2>${ex.name}</h2><p class="small muted">${ex.description}</p>
-            <p class="small muted">${best ? `Best: ${best.score} points at ${best.bpm} BPM` : 'Not played yet'}</p></div>
-          <div class="chord-pair">${ex.chords.map((c) => `<div class="chord-card">${diagram(c)}</div>`).join('')}</div>
+            <p class="small muted">${best ? `Best: ${best.score} points at ${best.bpm} BPM` : p.attempts.some((a) => a.exerciseId === ex.id) ? 'No points scored yet' : 'Not played yet'}</p></div>
+          <div class="chord-pair${ex.chords.length > 2 ? ' many' : ''}">${ex.chords.map((c) => `<div class="chord-card">${diagram(c)}</div>`).join('')}</div>
           <div class="row" style="justify-content:space-between">
             <div class="stepper" role="group" aria-label="Tempo">
               <button class="btn icon sm" type="button" data-step="-5" aria-label="Slower">${icon('minus')}</button>
@@ -55,8 +67,15 @@ export const practiceListView = {
             </div>
             <button class="btn primary lg" type="button" data-start>${icon('play')}Start</button>
           </div>
-          <div data-error></div></section>`;
+          <div data-error></div>${recentList(p, ex.id)}</section>`;
       }).join('')}</div>`;
+    el.querySelector('#p-loop').addEventListener('click', (e) => {
+      const b = e.currentTarget;
+      const doc = store.load('ga_practice_v1');
+      doc.loop = b.getAttribute('aria-checked') !== 'true';
+      store.save('ga_practice_v1', doc);
+      b.setAttribute('aria-checked', String(doc.loop));
+    });
 
     el.querySelectorAll('[data-ex]').forEach((card) => {
       const ex = exerciseById(card.dataset.ex);
@@ -98,10 +117,13 @@ export const practicePlayView = {
     const settings = store.load('ga_settings_v1');
     const latencyMs = settings.latencyMs ?? Math.round(((ctx.outputLatency || 0) + (ctx.baseLatency || 0) + (mic.settings.latency || 0)) * 1000);
     const pxPerSec = PX_PER_BEAT / spb;
-    const totalBeats = ex.beatsPerBar + ex.bars * ex.beatsPerBar;
+    const loop = store.load('ga_practice_v1').loop === true;
+    const lapBeats = ex.bars * ex.beatsPerBar;
+    let laps = 1;
+    const totalBeats = () => ex.beatsPerBar + laps * lapBeats;
 
     el.innerHTML = `<div class="content screen">
-      <header class="play-head"><div><h1>${ex.name}</h1><span class="sub">${bpm} BPM, strum on each change</span></div>
+      <header class="play-head"><div><h1>${ex.name}</h1><span class="sub">${bpm} BPM, strum on each change${loop ? ', looping' : ''}</span></div>
         <button class="btn" type="button" data-stop>${icon('stop')}Stop</button></header>
       <div class="count-in" aria-live="off" data-count>&nbsp;</div>
       <div class="play-chords"><div class="chord-card current" data-cur></div><div class="chord-card next" data-next></div></div>
@@ -111,13 +133,16 @@ export const practicePlayView = {
 
     const scheduler = new BeatScheduler(ctx, {
       bpm,
-      onBeat: (i, time) => { if (i < totalBeats) scheduleClick(ctx, time, { accent: i % ex.beatsPerBar === 0 }); },
+      onBeat: (i, time) => { if (loop || i < totalBeats()) scheduleClick(ctx, time, { accent: i % ex.beatsPerBar === 0 }); },
     });
     const t0 = scheduler.start();
-    const targets = targetsFor(ex, bpm, t0);
+    let targets = targetsFor(ex, bpm, t0);
     const width = ex.beatsPerChord * PX_PER_BEAT;
-    $('[data-strip]').innerHTML = targets.map((t, i) => `<div class="block" data-t="${i}" style="left:${(t.time - t0) * pxPerSec}px;width:${width}px">${chordName(t.chord)}</div>`).join('')
-      + Array.from({ length: totalBeats }, (_, b) => `<i class="tick" style="left:${b * PX_PER_BEAT}px"></i>`).join('');
+    const addBlocks = (fromTarget, fromBeat) => {
+      $('[data-strip]').insertAdjacentHTML('beforeend', targets.slice(fromTarget).map((t) => `<div class="block" data-t="${t.i}" style="left:${(t.time - t0) * pxPerSec}px;width:${width}px">${chordName(t.chord)}</div>`).join('')
+        + Array.from({ length: totalBeats() - fromBeat }, (_, b) => `<i class="tick" style="left:${(fromBeat + b) * PX_PER_BEAT}px"></i>`).join(''));
+    };
+    addBlocks(0, 0);
 
     // Microphone: onsets, then chroma once 50 ms + one FFT window of audio has arrived
     const need = Math.round((CHROMA.startMs / 1000) * sr) + CHROMA.n;
@@ -148,6 +173,13 @@ export const practicePlayView = {
     function frame() {
       raf = requestAnimationFrame(frame);
       const now = ctx.currentTime;
+      // Loop: add the next lap halfway through the current one
+      if (loop && now > t0 + (totalBeats() - lapBeats / 2) * spb) {
+        const before = targets.length, beats = totalBeats();
+        laps++;
+        targets = targetsFor(ex, bpm, t0, laps);
+        addBlocks(before, beats);
+      }
       const trackW = $('.track').clientWidth;
       $('[data-strip]').style.transform = `translateX(${trackW * 0.25 - (now - t0) * pxPerSec}px)`;
 
@@ -193,7 +225,7 @@ export const practicePlayView = {
       const s = summarise(results);
       const { newBest } = store.addAttempt({
         id: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()),
-        exerciseId: ex.id, at: new Date().toISOString(), bpm, mode: 'play',
+        exerciseId: ex.id, at: new Date().toISOString(), bpm, mode: loop ? 'loop' : 'play',
         score: s.score, stars: s.stars, accuracy: s.accuracy, split: s.split, perChord: s.perChord,
         offsetsMs: results.map((r) => (r.offsetMs == null ? null : Math.round(r.offsetMs))), latencyMs,
       });
@@ -209,7 +241,12 @@ export const practicePlayView = {
       location.replace('#/practice');
     }
     document.addEventListener('visibilitychange', onHide);
-    $('[data-stop]').addEventListener('click', () => { finished = true; go('/practice'); });
+    // Stop: in loop mode the changes played so far are scored; otherwise the run is abandoned.
+    $('[data-stop]').addEventListener('click', () => {
+      if (loop && results.length) { finish(); return; }
+      finished = true;
+      go('/practice');
+    });
 
     return () => { finished = true; stopAll(); releaseMic(); };
   },
@@ -227,7 +264,7 @@ export const practiceResultView = {
       <section class="card stack">
         <div class="result-head"><div class="stars" role="img" aria-label="${a.stars} of 3 stars">${[0, 1, 2].map((i) => icon('star', { cls: i < a.stars ? 'on' : '' })).join('')}</div>
           ${query.best ? '<span class="badge">New best</span>' : ''}</div>
-        <div><span class="num" style="font-size:var(--fs-display);font-weight:700">${a.score}</span> <span class="muted">points, ${Math.round(a.accuracy * 100)} % of changes hit, ${a.bpm} BPM</span></div>
+        <div><span class="num" style="font-size:var(--fs-display);font-weight:700">${a.score}</span> <span class="muted">points, ${Math.round(a.accuracy * 100)} % of ${total} changes hit, ${a.bpm} BPM${a.mode === 'loop' ? ', loop' : ''}</span></div>
         <div class="split" aria-hidden="true"><span class="early" style="flex:${pct(a.split.early)}"></span><span class="on" style="flex:${pct(a.split.onTime)}"></span><span class="late" style="flex:${pct(a.split.late)}"></span><span class="miss" style="flex:${pct(a.split.missed)}"></span></div>
         <div class="row xs muted" style="justify-content:space-between"><span>Early ${a.split.early}</span><span>On time ${a.split.onTime}</span><span>Late ${a.split.late}</span><span>Missed ${a.split.missed}</span></div>
       </section>
