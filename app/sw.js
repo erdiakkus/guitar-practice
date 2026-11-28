@@ -16,6 +16,7 @@ const ASSETS = [
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'js/audio/capture-worklet.js',
+  'js/audio/chord-sound.js',
   'js/audio/click.js',
   'js/audio/context.js',
   'js/audio/mic.js',
@@ -52,6 +53,7 @@ const ASSETS = [
   'js/views/chords.js',
   'js/views/metronome.js',
   'js/views/practice.js',
+  'js/views/quiz.js',
   'js/views/tuner.js',
 ];
 const DEV = self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';

@@ -318,6 +318,43 @@ try {
   await page.screenshot({ path: join(SHOTS, 'S09_S10_chords_phone_dark.png') });
   await noScroll('chords');
 
+  // S11 chord quiz. Open minor shapes differ by muted strings: Em 0, Am 1, Dm 2.
+  await page.click('a[href="#/chords/quiz"]');
+  await page.waitForSelector('#q-sets');
+  check((await page.textContent('h1')) === 'Chord quiz' && await page.locator('#q-sets [data-set]').count() === 8, 'quiz opens with 8 chord sets');
+  await page.click('#q-sets [data-set="open-minor"]');
+  await page.screenshot({ path: join(SHOTS, 'S11_quiz_intro_phone_dark.png') });
+  await page.click('#q-start');
+  const byMuted = { 0: 'E:m', 1: 'A:m', 2: 'D:m' };
+  const seen = [];
+  for (let i = 0; i < 3; i++) {
+    await page.waitForSelector('.quiz-card .chord-big svg');
+    const muted = await page.locator('.quiz-card [data-mark="x"]').count();
+    const chord = byMuted[muted];
+    seen.push(chord);
+    check(await page.locator('.answer').count() === 3 && await page.locator(`.answer[data-answer="${chord}"]`).count() === 1, `question ${i + 1}: three answers including the shown chord (${chord})`);
+    await page.click(`.answer[data-answer="${chord}"]`);
+    check(await page.locator('.answer.correct').count() === 1 && !(await page.locator('.answer.wrong').count()) && /^Correct/.test(await page.textContent('#q-feedback')), `question ${i + 1}: right answer marked correct`);
+    check(await page.evaluate(() => document.activeElement?.id) === 'q-next', 'focus moves to Next');
+    if (i === 2) await page.screenshot({ path: join(SHOTS, 'S11_quiz_answered_phone_dark.png') });
+    await page.click('#q-next');
+  }
+  check(seen.every((c, i) => i === 0 || c !== seen[i - 1]), `no chord twice in a row (${seen.join(' ')})`);
+  check((await page.textContent('#q-streak')) === '3' && JSON.parse(await page.evaluate(() => localStorage.getItem('ga_quiz_v1'))).bestStreak.shape === 3, 'streak 3 and best streak saved');
+  const now = byMuted[await page.locator('.quiz-card [data-mark="x"]').count()];
+  await page.click(`.answer:not([data-answer="${now}"])`);
+  check(await page.locator('.answer.wrong').count() === 1 && await page.locator(`.answer.correct[data-answer="${now}"]`).count() === 1 && /^Not quite/.test(await page.textContent('#q-feedback')), 'wrong answer marked, right one shown');
+  check((await page.textContent('#q-score')) === '3 of 4' && (await page.textContent('#q-streak')) === '0', 'score 3 of 4, streak back to 0');
+  await noScroll('quiz');
+  await page.click('#q-finish');
+  await page.click('#q-mode [data-value="ear"]');
+  await page.click('#q-start');
+  await page.waitForSelector('#q-play');
+  check(!!(await page.getAttribute('#view', 'data-played')) && !(await page.locator('.quiz-card svg.chord').count()), 'by ear: chord plays, no diagram shown');
+  await page.screenshot({ path: join(SHOTS, 'S11_quiz_ear_phone_dark.png') });
+  const qdoc = JSON.parse(await page.evaluate(() => localStorage.getItem('ga_quiz_v1')));
+  check(qdoc.mode === 'ear' && qdoc.chordSet === 'open-minor', 'quiz mode and chord set kept');
+
   // Practice list
   await page.click('#tabs a[data-tab="practice"]');
   await page.waitForSelector('[data-ex="g-c"]');
@@ -365,7 +402,7 @@ try {
   const desk = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
   desk.on('pageerror', (e) => errors.push(e.message));
   desk.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  for (const [hash, name] of [['#/tuner', 'S03_tuner'], ['#/metronome', 'S07_metronome'], ['#/chords/F%23/m7', 'S09_S10_chords'], ['#/practice', 'S12_practice_list']]) {
+  for (const [hash, name] of [['#/tuner', 'S03_tuner'], ['#/metronome', 'S07_metronome'], ['#/chords/F%23/m7', 'S09_S10_chords'], ['#/chords/quiz', 'S11_quiz'], ['#/practice', 'S12_practice_list']]) {
     await desk.goto(`${base}${hash}`, { waitUntil: 'networkidle' });
     await desk.screenshot({ path: join(SHOTS, `${name}_desktop_light.png`) });
     check(!(await desk.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `no horizontal scroll: desktop ${name}`);

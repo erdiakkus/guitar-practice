@@ -87,3 +87,10 @@ h1[tabindex="-1"]:focus { outline: none; }
   .chord-picker .chips button { flex: none; }
 }
 .flip { transform: scaleX(-1); }
+
+/* Quiz */
+.list.flush { padding: var(--sp-1) 0; }
+.quiz-status { justify-content: space-between; }
+.quiz-card { align-items: stretch; text-align: center; }
+.quiz-card .chord-big { display: flex; justify-content: center; }
+.quiz-card #q-play { align-self: center; }
