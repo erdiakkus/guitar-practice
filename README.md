@@ -6,11 +6,11 @@ Open it at https://erdiakkus.github.io/guitar-practice/ (on iPhone: Safari, Shar
 
 ## What it does
 
-- **Tuner:** pluck a string; it finds the string (or tunes the one you pick in manual mode), shows how far sharp or flat it is, and marks it once it holds in tune. 16 tunings plus your own; a chromatic mode for any note; reference tones to tune by ear without the microphone.
+- **Tuner:** pluck a string; it finds the string (or tunes the one you pick in manual mode), shows how far sharp or flat it is, and marks it once it holds in tune. Guitar (6, 7 and 12 strings), bass (4 and 5 strings) and ukulele, with their usual tunings, plus your own guitar tunings; a chromatic mode for any note; reference tones to tune by ear without the microphone.
 - **Metronome:** 20 to 300 BPM by slider, buttons, typing or tapping; time signatures from 2/4 to 12/8; accented, normal or muted beats; subdivisions and swing; four sounds; count-in, silent bars, a tempo ramp and stop after a number of bars.
-- **Chords:** any of 12 roots and 12 chord types, with diagrams of open and barre shapes and a strummed sound; a quiz by shape or by ear.
-- **Practice:** four chord-change exercises against a click and a moving chord strip; each change is graded on time, early, late, wrong chord or missed, then scored. Loop a whole exercise or one change; recent attempts are kept.
-- **Settings:** left-handed diagrams, reference pitch, noise gate, audio delay measurement, and a backup file of everything.
+- **Chords:** any of 12 roots and 12 chord types, found by tapping or by typing a name such as F#m7; diagrams or a fretboard view of open and barre shapes; strummed or arpeggiated sound; a quiz by shape or by ear, with an optional timer.
+- **Practice:** four chord-change exercises and two scale exercises against a click and a moving strip; each change or note is graded on time, early, late, wrong or missed, with a streak multiplier, then scored. Loop a whole exercise or one change; adaptive tempo; recent attempts are kept.
+- **Settings:** left-handed view, light or dark theme, reference pitch, noise gate, audio delay measurement, and a backup file of everything.
 
 ## Development
 

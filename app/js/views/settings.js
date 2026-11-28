@@ -9,6 +9,8 @@ import { A4_MIN, A4_MAX, gateDb } from '../settings.js';
 import { permissionCard } from '../ui/permission.js';
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/toast.js';
+import { radioGroup, bindRadio } from '../ui/radio.js';
+import { applyTheme } from '../ui/theme.js';
 import { store } from '../store.js';
 
 const KEY = 'ga_settings_v1';
@@ -28,7 +30,8 @@ export const settingsView = {
       el.innerHTML = `<div class="content screen settings">
         <header class="topbar"><button class="btn icon ghost" type="button" data-back aria-label="Back">${icon('back')}</button><h1>Settings</h1></header>
         <section class="card stack" aria-labelledby="st-play"><h2 id="st-play">Playing</h2>
-          <button class="switch" type="button" role="switch" id="st-left" aria-checked="${s.leftHanded}"><span class="track"></span><span>Left-handed: mirror the headstock and chord diagrams</span></button>
+          <button class="switch" type="button" role="switch" id="st-left" aria-checked="${s.leftHanded}"><span class="track"></span><span>Left-handed: mirror the headstock, chord diagrams and fretboard</span></button>
+          <div class="setting-row"><span id="st-theme-label">Theme</span>${radioGroup({ label: 'Theme', id: 'st-theme', value: s.theme, options: [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']] })}</div>
         </section>
         <section class="card stack" aria-labelledby="st-tuner"><h2 id="st-tuner">Tuner</h2>
           <div class="setting-row"><span id="st-a4-label">Reference pitch A4</span>
@@ -56,6 +59,7 @@ export const settingsView = {
       const $ = (q) => el.querySelector(q);
       const update = (patch) => { const d = store.load(KEY); store.save(KEY, { ...d, ...patch }); };
       $('[data-back]').addEventListener('click', back);
+      bindRadio($('#st-theme'), (v) => { update({ theme: v }); applyTheme(v); });
       $('#st-left').addEventListener('click', (e) => {
         const on = e.currentTarget.getAttribute('aria-checked') !== 'true';
         update({ leftHanded: on });

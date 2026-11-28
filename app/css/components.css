@@ -60,7 +60,7 @@
 
 /* Toggle switch */
 .switch { display: inline-flex; align-items: center; gap: var(--sp-3); cursor: pointer; background: none; border: 0; padding: 0; min-height: var(--tap-min); }
-.switch .track { position: relative; width: 44px; height: 26px; border-radius: var(--r-pill); background: var(--border-input); transition: background var(--motion-fast); }
+.switch .track { flex: none; position: relative; width: 44px; height: 26px; border-radius: var(--r-pill); background: var(--border-input); transition: background var(--motion-fast); }
 .switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); transition: transform var(--motion-fast) var(--motion-ease); }
 .switch[aria-checked="true"] .track { background: var(--accent); }
 .switch[aria-checked="true"] .track::after { transform: translateX(18px); }

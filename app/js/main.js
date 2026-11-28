@@ -1,12 +1,16 @@
 // App entry: tabs, routes, service worker.
 import { icon } from './ui/icons.js';
 import { route, startRouter } from './ui/router.js';
+import { applyTheme } from './ui/theme.js';
+import { store } from './store.js';
 import { tunerView } from './views/tuner.js';
 import { metronomeView } from './views/metronome.js';
 import { chordsView } from './views/chords.js';
 import { quizView } from './views/quiz.js';
 import { settingsView, latencyView } from './views/settings.js';
 import { practiceListView, practicePlayView, practiceResultView } from './views/practice.js';
+
+applyTheme(store.load('ga_settings_v1').theme);
 
 const TABS = [
   ['tuner', 'Tuner', 'tuner'],

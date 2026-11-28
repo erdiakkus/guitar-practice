@@ -6,6 +6,31 @@
 | M1 vertical slice | 2026-11-12 | done locally; HTTPS deployment and iPhone check wait for the hosting decision | details below |
 | M2 must-haves | 2026-11-28 | done locally; 16 of 17 must-haves (the practice chord check waits for M0 step 8) | details below |
 | M3 should-haves | 2026-11-28 | done locally; every should-have; parity 90.3 | details below |
+| M4 could-haves | 2026-11-28 | done locally; every could-have; parity 98.3; real-guitar and iPhone test next (user) | details below |
+
+## M4, 2026-11-28
+
+Plan: `plan-M4.md`. Acceptance 1 to 10 met.
+
+Done:
+- Instruments: guitar, 7-string, 12-string, bass, 5-string bass and ukulele in the tuning sheet, each with its presets (`INSTRUMENTS`, `OTHER_TUNINGS` in `data/tunings.js`). The headstock draws any string count (posts 70 units apart, so pegs keep 44 px; six strings unchanged). Bass halves the sample rate before the pitch analysis (`instrumentPitch`), so a 2048-sample window covers 85 ms and reads B0. A 12-string's unison pair is marked tuned together. Custom tunings stay six-string guitar.
+- Chords: typed search (`parseChordName`: enharmonic roots to the root row's spelling, suffix aliases such as min, -, M7, sus, °, +); a Diagram / Fretboard switch (`ui/fretboard.js`: neck to fret 12 or the shape's top fret, inlays, string names, barre, mirrored; on a phone the neck scrolls to the shape); Arpeggio playback.
+- Quiz: a 20 s countdown per question (warning colour in the last 5 s; time out counts as wrong and shows the answer); setting kept.
+- Practice: two single-note exercises (E minor pentatonic, C major scale; open position, up and down), judged by the pitch just after each onset (`practice/notes.js`), the current note shown on a fretboard. Streak multiplier (+1x every 4 hits up to 5x, reset by a miss) on the play screen and the longest streak on the result. Adaptive tempo switch (+5 BPM after 90 % or more, -5 under 60 %, within the exercise limits), with the next tempo on the result.
+- Settings: theme (System / Light / Dark), applied at start and at once, browser bar colour included.
+- Service worker 0.4.0.
+- Tests: 65 unit tests, including the instrument ranges, the bass pitch at 31 Hz, the chord-name table, the fretboard parts, the multiplier sequence, adaptive tempo, scale fingering against the tuning, and synthetic scales at 44.1 and 48 kHz run through the onset and pitch path with every note a hit. `npm run check:app`: 190 checks pass.
+
+Found and fixed along the way:
+- The guitar tuner ignored pitches below 70 Hz, so the C2 of Drop C and C6 (65.4 Hz) could never be read; the floor is now 55 Hz (a range test per instrument guards it).
+- In auto mode a reading that rounded to 0 cents said "in tune" above "Too high: loosen slowly"; now "In tune. Let it ring." (checked).
+- Switches with long labels squeezed their track into a circle (checked: tracks stay 44 px).
+- The phone fretboard was too small to read; it now keeps a readable width and scrolls to the shape (checked).
+- A shadowed variable in the tuner showed "String NaN" during the build; caught by the first browser check.
+- Two checks were wrong rather than the app: synthetic test notes that stopped dead made the onset detector fire early (real strings ring on), and the fake microphone's plucks happened to fall just outside every note window at 120 BPM (the check now runs at 110 BPM, where 10 of 24 notes were matched and judged by pitch, one of them a hit on A2).
+
+Not tested: real guitar, bass and ukulele, real room, the iPhone; how the sounds actually sound. The user does the real test next.
+Parity after M4 (`parity.py`): 98.3 / 100, must-haves 16 of 17 (the practice chord check waits for M0 step 8, the real recordings); every should-have and could-have done.
 
 ## M3, 2026-11-28
 

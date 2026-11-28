@@ -561,6 +561,16 @@ try {
   await page.fill('#st-gate', '70'); await page.dispatchEvent('#st-gate', 'input');
   let st = JSON.parse(await page.evaluate(() => localStorage.getItem('ga_settings_v1')));
   check(st.leftHanded === true && st.a4Hz === 442 && Math.abs(st.noiseGate - 0.7) < 1e-9 && (await page.textContent('#st-gate-out')) === '-35 dB', `left-handed, A4 442 Hz and gate saved (${await page.textContent('#st-gate-out')})`);
+  const trackW = await page.evaluate(() => [...document.querySelectorAll('.switch .track')].map((t) => Math.round(t.getBoundingClientRect().width)));
+  check(trackW.every((w) => w === 44), `switch tracks keep their 44 px width beside long labels (${trackW.join(', ')})`);
+  await page.click('#st-theme [data-value="light"]');
+  const lightBg = await page.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor, document.querySelector('meta[name="theme-color"][media*="dark"]').content]);
+  check(lightBg[0] === 'light' && lightBg[1] === 'rgb(246, 247, 249)' && lightBg[2] === '#f6f7f9', `light theme on a dark-mode device: page and browser bar light (${lightBg.join(', ')})`);
+  await page.reload({ waitUntil: 'networkidle' });
+  check(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', 'theme kept after a reload');
+  await page.screenshot({ path: join(SHOTS, 'S15_settings_light_on_dark_device.png'), fullPage: true });
+  await page.click('#st-theme [data-value="system"]');
+  check(await page.evaluate(() => !('theme' in document.documentElement.dataset) && getComputedStyle(document.body).backgroundColor === 'rgb(17, 18, 20)'), 'system theme follows the device again');
   await page.screenshot({ path: join(SHOTS, 'S15_settings_phone_dark.png'), fullPage: true });
   await noScroll('settings');
   await page.goto(`${base}#/chords/C/maj`, { waitUntil: 'networkidle' });
