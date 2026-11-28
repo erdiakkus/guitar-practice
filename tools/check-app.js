@@ -199,6 +199,10 @@ try {
   check(await page.locator('.badge').count() === 0, 'no "New best" badge for a zero score');
   await page.screenshot({ path: join(SHOTS, 'S14_result_phone_dark.png'), fullPage: true });
   await noScroll('result');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.screenshot({ path: join(SHOTS, 'S14_result_desktop_dark.png') });
+  await noScroll('result at 1440 px');
+  await page.setViewportSize({ width: 390, height: 844 });
 
   // Offline reload
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -207,14 +211,42 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#tabs a', { timeout: 10000 });
   check((await page.textContent('h1')) === 'Tuner', 'app reloads offline from the service worker cache');
+  for (const [hash, title] of [['#/metronome', 'Metronome'], ['#/chords/G/7', 'Chords'], ['#/practice', 'Practice']]) {
+    await page.evaluate((h) => { location.hash = h; }, hash);
+    await page.waitForFunction((t) => document.querySelector('h1')?.textContent === t, title, { timeout: 5000 }).catch(() => {});
+    check((await page.textContent('h1')) === title, `offline: ${title} screen works`);
+  }
   await context.setOffline(false);
 
-  // Desktop layout, light theme
-  const desk = await browser.newPage({ viewport: { width: 1280, height: 800 }, colorScheme: 'light' });
+  // Desktop layout at 1440 px, light theme: every M2 screen
+  const desk = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
   desk.on('pageerror', (e) => errors.push(e.message));
+  desk.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  for (const [hash, name] of [['#/tuner', 'S03_tuner'], ['#/metronome', 'S07_metronome'], ['#/chords/F%23/m7', 'S09_S10_chords'], ['#/practice', 'S12_practice_list']]) {
+    await desk.goto(`${base}${hash}`, { waitUntil: 'networkidle' });
+    await desk.screenshot({ path: join(SHOTS, `${name}_desktop_light.png`) });
+    check(!(await desk.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `no horizontal scroll: desktop ${name}`);
+    const clipped = await desk.evaluate(() => [...document.querySelectorAll('#view button, #view input, #view a')].filter((b) => {
+      const r = b.getBoundingClientRect(); if (!r.width) return false;
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return r.top < innerHeight && !(hit === b || b.contains(hit));
+    }).map((b) => b.textContent.trim() || b.getAttribute('aria-label')));
+    check(clipped.length === 0, `desktop ${name}: every visible control is on top and clickable${clipped.length ? ` (covered: ${clipped.join(', ')})` : ''}`);
+  }
   await desk.goto(`${base}#/practice`, { waitUntil: 'networkidle' });
-  await desk.screenshot({ path: join(SHOTS, 'S12_practice_list_desktop_light.png') });
-  check(!(await desk.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), 'no horizontal scroll: desktop');
+  await desk.click('[data-start]');
+  await desk.waitForSelector('[data-strip] .block', { timeout: 10000 });
+  await desk.waitForTimeout(3000);
+  await desk.screenshot({ path: join(SHOTS, 'S13_practice_play_desktop_light.png') });
+  check(!(await desk.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), 'no horizontal scroll: desktop S13 practice play');
+  await desk.goto(`${base}#/tuner`, { waitUntil: 'networkidle' });
+  await desk.click('#t-tuning');
+  await desk.waitForSelector('#tuning-sheet[open]');
+  const dlg = await desk.evaluate(() => { const r = document.getElementById('tuning-sheet').getBoundingClientRect(); return { w: Math.round(r.width), mid: Math.round(r.left + r.width / 2) }; });
+  check(dlg.w <= 480 && Math.abs(dlg.mid - 720) < 2, `desktop: tuning sheet is a centred dialog (${dlg.w} px wide)`);
+  await desk.screenshot({ path: join(SHOTS, 'S05_tunings_desktop_light.png') });
+  await desk.keyboard.press('Escape');
+  check(!(await desk.locator('#tuning-sheet[open]').count()), 'Esc closes the tuning sheet');
 } finally {
   await browser.close();
   server.close();

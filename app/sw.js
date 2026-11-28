@@ -1,7 +1,7 @@
 // Service worker: precaches the app so it works offline.
 // Release rule: bump VERSION and list every new file in ASSETS (a test enforces the list).
 // On localhost it fetches network-first so development never serves stale files.
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const CACHE = `guitar-${VERSION}`;
 const ASSETS = [
   './',

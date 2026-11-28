@@ -4,6 +4,24 @@
 | --- | --- | --- | --- |
 | M0 steps 1 to 7 | 2026-11-12 | done; step 8 (gate on real recordings) still open | details below |
 | M1 vertical slice | 2026-11-12 | done locally; HTTPS deployment and iPhone check wait for the hosting decision | details below |
+| M2 must-haves | 2026-11-28 | done locally; 16 of 17 must-haves (the practice chord check waits for M0 step 8) | details below |
+
+## M2, 2026-11-28
+
+Plan: `plan-M2.md`. Acceptance 1 to 6 met.
+
+Done:
+- Tuner: Auto / Manual control (S04); in manual mode the pegs are buttons and the chosen string is the only target, however far off the pitch is ("Far too high: is this the right string?"). Tuning sheet (S05) with 16 tunings in Standard, Drop, Open and Alternate groups (`app/js/data/tunings.js`); tuning and mode saved in `ga_settings_v1.tuner`. Pegs are updated in place (`updateHeadstock`), so keyboard focus stays on a peg while the tuner runs.
+- Metronome (S07, `app/js/views/metronome.js`): 20 to 300 BPM by slider, stepper and typed value (letters marked invalid and restored on blur; out-of-range numbers clamped), tap tempo (last four taps, reset after 2 s), meters 2/4 to 12/8 with compound accents on 1, 4, 7 and 10, beat dots cycling accent, normal and mute, the current beat lit from the audio clock. `BeatScheduler.setBpm` changes tempo while playing; the next beat follows the last scheduled one at the new period. Store `ga_metronome_v1` with a normaliser (`app/js/metronome/meter.js`): tempo clamped, meter checked, one accent per beat.
+- Chords (S09, S10, `app/js/views/chords.js`): 12 roots and 12 chord types; diagram, voicing pager and strum playback. Catalogue (`app/js/data/voicings.js`): 9 M0 open shapes plus 20 more, and 22 movable E-shape and A-shape templates placed for every root (fret 17 limit). A test checks every voicing of all 144 chords: exact pitch classes, root lowest, fits five rows, fingers only on fretted strings. Choosing a chord rewrites the address with `replaceState`, so the picker keeps focus. Shared radio-group behaviour (`app/js/ui/radio.js`): click, arrow keys, Home and End.
+- Practice: unchanged from M1 (grades, marks and result were already complete).
+- Platform: service worker 0.2.0; the placeholder `views/stub.js` was removed now that every tab is real.
+- Tests: 42 unit tests. `npm run check:app`: 71 checks pass, including manual mode, the tuning sheet and a reload, metronome tempo controls, tap tempo, accent cycling, beats lit in order while playing, every root and chord type drawn, the voicing pager and playback, offline loading of every screen, every screen at 390 and 1440 px with no horizontal scroll and no covered controls, and no console errors. Screenshots in `replica/build-screens/M2/`.
+
+Found by looking at the screenshots, then fixed and covered by checks: on a 390 px phone the chord diagram and Play sat below the fold (chord types now scroll in one row on phones; Play is checked to sit above the tab bar); the unwrapped chip row then widened the page (grid column minimum set to 0); at 1440 px the 12 root buttons were squeezed into the picker column and B sat under the detail card (six columns there; a new check finds controls covered by others, confirmed to catch this case).
+
+Not tested: real guitar, real room and the iPhone (need the user); audible quality of the strum and the click (checked only that playback starts without errors).
+Parity after M2 (`parity.py`): 58.5 / 100, must-haves 16 of 17. The open must-have is the practice row, which stays partial until the chord check is validated on real recordings (M0 step 8).
 
 ## M1, 2026-11-12
 
