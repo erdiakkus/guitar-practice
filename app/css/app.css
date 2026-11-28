@@ -44,3 +44,13 @@ h1[tabindex="-1"]:focus { outline: none; }
 .count-in { font-size: var(--fs-hero); line-height: var(--lh-hero); font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; min-height: var(--lh-hero); }
 .result-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .per-chord { display: grid; grid-template-columns: auto 1fr auto; gap: var(--sp-2) var(--sp-3); align-items: center; font-size: var(--fs-sm); }
+
+/* Metronome */
+.metro-tempo { align-items: stretch; }
+.bpm-hero { display: flex; align-items: baseline; justify-content: center; gap: var(--sp-2); }
+.bpm-input { width: 3.2ch; padding: 0; text-align: center; background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; }
+.bpm-input:hover { border-bottom-color: var(--border-input); }
+.bpm-input[aria-invalid="true"] { border-bottom-color: var(--danger); color: var(--danger); }
+.metro .slider .btn { flex: none; }
+.metro-start { align-self: center; min-width: 200px; }
+.metro .chips { justify-content: center; }

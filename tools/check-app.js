@@ -95,6 +95,47 @@ try {
   await page.click('#t-mode [data-value="auto"]');
   await noScroll('tuner manual');
 
+  // S07 metronome
+  await page.click('#tabs a[data-tab="metronome"]');
+  await page.waitForSelector('#m-bpm');
+  check(await page.inputValue('#m-bpm') === '100', 'metronome starts at 100 BPM');
+  await page.fill('#m-bpm', '250'); await page.press('#m-bpm', 'Enter');
+  check(await page.inputValue('#m-slider') === '250', 'typed tempo moves the slider');
+  await page.fill('#m-bpm', '999'); await page.press('#m-bpm', 'Enter');
+  check(await page.inputValue('#m-bpm') === '300' && await page.locator('[data-step="1"]').isDisabled(), 'typed 999 is clamped to 300 and plus is disabled');
+  await page.fill('#m-bpm', 'abc');
+  check(await page.getAttribute('#m-bpm', 'aria-invalid') === 'true', 'letters are marked invalid');
+  await page.focus('#m-slider');
+  check(await page.inputValue('#m-bpm') === '300' && !(await page.getAttribute('#m-bpm', 'aria-invalid')), 'invalid value restored on blur');
+  await page.keyboard.press('Home');
+  check(await page.inputValue('#m-bpm') === '20' && await page.locator('[data-step="-1"]').isDisabled(), 'slider Home key reaches 20 BPM; minus disabled');
+  for (let i = 0; i < 3; i++) await page.click('[data-step="1"]');
+  check(await page.inputValue('#m-bpm') === '23', 'plus steps by one');
+  for (let i = 0; i < 4; i++) { await page.click('#m-tap'); if (i < 3) await page.waitForTimeout(500); }
+  const tapped = Number(await page.inputValue('#m-bpm'));
+  check(tapped >= 105 && tapped <= 122, `four taps 500 ms apart give about 120 BPM (${tapped})`);
+  await page.click('#m-meter [data-value="3/4"]');
+  check(await page.locator('#m-beats [data-beat]').count() === 3, '3/4 shows three beats');
+  await page.click('#m-beats [data-beat="0"]');
+  check(await page.getAttribute('#m-beats [data-beat="0"]', 'data-level') === 'normal', 'beat 1 cycles accent to normal');
+  await page.click('#m-beats [data-beat="0"]'); await page.click('#m-beats [data-beat="0"]');
+  check(await page.getAttribute('#m-beats [data-beat="0"]', 'data-level') === 'accent', 'beat 1 cycles normal, mute, back to accent');
+  await page.click('#m-beats [data-beat="1"]');
+  check(await page.getAttribute('#m-beats [data-beat="1"]', 'data-level') === 'mute' && /Beat 2, muted/.test(await page.getAttribute('#m-beats [data-beat="1"]', 'aria-label')), 'beat 2 muted and labelled');
+  await page.fill('#m-bpm', '120'); await page.press('#m-bpm', 'Enter');
+  await page.click('#m-start');
+  const lit = await page.evaluate(() => new Promise((resolve) => {
+    const seen = []; const t = setInterval(() => { const n = document.querySelector('#m-beats .now'); if (n && seen[seen.length - 1] !== n.dataset.beat) seen.push(n.dataset.beat); }, 15);
+    setTimeout(() => { clearInterval(t); resolve(seen); }, 2600);
+  }));
+  check(lit.length >= 4 && lit.slice(0, 4).every((b, i) => Number(b) === (Number(lit[0]) + i) % 3), `beats light in order while playing (${lit.join(' ')})`);
+  check(/Stop/.test(await page.textContent('#m-start')), 'start button turns into stop');
+  await page.screenshot({ path: join(SHOTS, 'S07_metronome_playing_phone_dark.png') });
+  await noScroll('metronome');
+  await page.reload({ waitUntil: 'networkidle' });
+  check(await page.inputValue('#m-bpm') === '120' && await page.locator('#m-beats [data-beat]').count() === 3 && await page.getAttribute('#m-beats [data-beat="1"]', 'data-level') === 'mute', 'tempo, meter and accents kept after a reload');
+  check(!(await page.locator('#m-beats .now').count()), 'reload stops the metronome');
+
   // Practice list
   await page.click('#tabs a[data-tab="practice"]');
   await page.waitForSelector('[data-ex="g-c"]');

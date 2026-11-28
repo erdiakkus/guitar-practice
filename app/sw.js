@@ -46,6 +46,7 @@ const ASSETS = [
   'js/ui/radio.js',
   'js/ui/router.js',
   'js/ui/toast.js',
+  'js/views/metronome.js',
   'js/views/practice.js',
   'js/views/stub.js',
   'js/views/tuner.js',

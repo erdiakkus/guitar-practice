@@ -3,6 +3,7 @@ import { icon } from './ui/icons.js';
 import { route, startRouter } from './ui/router.js';
 import { stubView } from './views/stub.js';
 import { tunerView } from './views/tuner.js';
+import { metronomeView } from './views/metronome.js';
 import { practiceListView, practicePlayView, practiceResultView } from './views/practice.js';
 
 const TABS = [
@@ -15,7 +16,7 @@ const tabs = document.getElementById('tabs');
 tabs.innerHTML = TABS.map(([id, label, ic]) => `<a href="#/${id}" data-tab="${id}">${icon(ic)}${label}</a>`).join('');
 
 route('/tuner', tunerView);
-route('/metronome', stubView('Metronome', 'metronome', 'The metronome is coming in the next build.'));
+route('/metronome', metronomeView);
 route('/chords', stubView('Chords', 'chords', 'The chord library is coming in the next build.'));
 route('/practice', practiceListView);
 route('/practice/:id', practicePlayView);
