@@ -104,3 +104,9 @@ h1[tabindex="-1"]:focus { outline: none; }
 .recent-table th { text-align: left; font-weight: 600; color: var(--text-muted); }
 .recent-table th, .recent-table td { padding: var(--sp-1) var(--sp-2) var(--sp-1) 0; border-bottom: 1px solid var(--border); }
 .recent-table td:last-child { color: var(--warning); letter-spacing: .1em; }
+
+/* Settings */
+.settings .switch { text-align: left; }
+.setting-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.card.warn { box-shadow: inset 4px 0 0 var(--warning); }
+label.btn { cursor: pointer; }

@@ -227,7 +227,7 @@ export const practicePlayView = {
         id: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()),
         exerciseId: ex.id, at: new Date().toISOString(), bpm, mode: loop ? 'loop' : 'play',
         score: s.score, stars: s.stars, accuracy: s.accuracy, split: s.split, perChord: s.perChord,
-        offsetsMs: results.map((r) => (r.offsetMs == null ? null : Math.round(r.offsetMs))), latencyMs,
+        offsetsMs: results.map((r) => (r.offsetMs == null ? null : Math.round(r.offsetMs))), latencyMs, latencySource: settings.latencyMs != null ? settings.latencySource : 'estimate',
       });
       location.replace(`#/practice/${ex.id}/result${newBest ? '?best=1' : ''}`);
     }
@@ -270,7 +270,7 @@ export const practiceResultView = {
       </section>
       <section class="card stack"><h2>By chord</h2><div class="per-chord">
         ${Object.entries(a.perChord).map(([c, v]) => `<strong>${chordName(c)}</strong><div class="progress"><span style="--value:${(v.hit / (v.hit + v.miss)) * 100}%"></span></div><span class="num">${v.hit} of ${v.hit + v.miss}</span>`).join('')}
-      </div><p class="xs muted">Timing allows for an estimated ${a.latencyMs} ms of audio delay on this device.</p></section>
+      </div><p class="xs muted">Timing allows for ${a.latencySource && a.latencySource !== 'estimate' ? 'a measured' : 'an estimated'} ${a.latencyMs} ms of audio delay on this device. <a href="#/settings/latency">Measure it</a></p></section>
       <div class="row"><button class="btn primary lg" type="button" data-again>${icon('play')}Play again</button><a class="btn" href="#/practice">All exercises</a></div>
       <div data-error></div></div>`;
     el.querySelector('[data-again]').addEventListener('click', () => startExercise(id, el.querySelector('[data-error]')));

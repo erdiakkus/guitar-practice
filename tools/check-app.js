@@ -3,7 +3,7 @@
 // console errors and layout; screenshots go to replica/build-screens/M3/.
 // Needs playwright-core (npm i --no-save playwright-core) and Chrome (BROWSER=msedge for Edge).
 import { chromium } from 'playwright-core';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { startServer } from './serve.js';
@@ -409,6 +409,67 @@ try {
   await page.goto(`${base}#/practice`, { waitUntil: 'networkidle' });
   await page.click('#p-loop');
 
+
+  // S15 settings
+  await page.goto(`${base}#/tuner`, { waitUntil: 'networkidle' });
+  await page.click('a[href="#/settings"]');
+  await page.waitForSelector('#st-left');
+  check((await page.textContent('h1')) === 'Settings', 'settings open from the tuner top bar');
+  await page.click('#st-left');
+  await page.click('[data-a4="1"]'); await page.click('[data-a4="1"]');
+  await page.fill('#st-gate', '70'); await page.dispatchEvent('#st-gate', 'input');
+  let st = JSON.parse(await page.evaluate(() => localStorage.getItem('ga_settings_v1')));
+  check(st.leftHanded === true && st.a4Hz === 442 && Math.abs(st.noiseGate - 0.7) < 1e-9 && (await page.textContent('#st-gate-out')) === '-35 dB', `left-handed, A4 442 Hz and gate saved (${await page.textContent('#st-gate-out')})`);
+  await page.screenshot({ path: join(SHOTS, 'S15_settings_phone_dark.png'), fullPage: true });
+  await noScroll('settings');
+  await page.goto(`${base}#/chords/C/maj`, { waitUntil: 'networkidle' });
+  const muteX = await page.evaluate(() => Number(document.querySelector('#c-diagram [data-mark="x"]').getAttribute('d').match(/^M([\d.]+)/)[1]));
+  const dotsX = await page.evaluate(() => [...document.querySelectorAll('#c-diagram circle.dot')].map((c) => Number(c.getAttribute('cx'))));
+  check(muteX > Math.max(...dotsX), `left-handed: C major's muted 6th string is drawn on the right (${muteX} vs dots ${dotsX.join(', ')})`);
+
+  // Backup: export, refuse a bad file, restore a good one
+  await page.goto(`${base}#/settings`, { waitUntil: 'networkidle' });
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#st-export')]);
+  const backupPath = join(tmpdir(), 'guitar-app-check-backup.json');
+  await dl.saveAs(backupPath);
+  const backup = JSON.parse(readFileSync(backupPath, 'utf8'));
+  check(backup.app === 'guitar-practice' && backup.docs.ga_settings_v1.a4Hz === 442 && /^guitar-practice-backup-\d{4}-\d{2}-\d{2}\.json$/.test(dl.suggestedFilename()), `backup saved as ${dl.suggestedFilename()} with every document`);
+  const badPath = join(tmpdir(), 'guitar-app-check-bad.json');
+  writeFileSync(badPath, '{"app":"other"}');
+  await page.setInputFiles('#st-import-file', badPath);
+  await page.waitForFunction(() => /Not restored/.test(document.getElementById('st-import-msg')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
+  check(/Not restored: This is not a backup from this app\. Nothing was changed\./.test(await page.textContent('#st-import-msg')), 'a file from elsewhere is refused with a message');
+  backup.docs.ga_settings_v1.a4Hz = 438;
+  backup.docs.ga_settings_v1.leftHanded = false;
+  writeFileSync(backupPath, JSON.stringify(backup));
+  await page.setInputFiles('#st-import-file', backupPath);
+  await page.waitForFunction(() => document.getElementById('st-a4')?.textContent === '438', null, { timeout: 5000 }).catch(() => {});
+  check((await page.textContent('#st-a4')) === '438' && await page.getAttribute('#st-left', 'aria-checked') === 'false', 'a backup restores the settings it holds');
+
+  // S16 latency: the fake microphone plucks once a second, so the speaker test (clicks 0.75 s
+  // apart) can never line up and must refuse; the strumming test (clicks 1 s apart) lines up
+  // unless the plucks fall outside its window, and must save only what it reports.
+  await page.click('a[href="#/settings/latency"]');
+  await page.waitForSelector('[data-measure="loopback"]');
+  await page.click('[data-measure="loopback"]');
+  await page.waitForSelector('#lt-result', { timeout: 20000 });
+  const loopText = await page.textContent('#lt-result');
+  st = JSON.parse(await page.evaluate(() => localStorage.getItem('ga_settings_v1')));
+  check(/Nothing was saved/.test(loopText) && st.latencyMs === null, `speaker test refuses clicks it cannot match (${loopText})`);
+  await page.click('[data-measure="tap"]');
+  check(!(await page.locator('#lt-result').count()), 'the old result is cleared when a new measurement starts');
+  await page.waitForSelector('#lt-result', { timeout: 25000 });
+  const tapText = await page.textContent('#lt-result');
+  st = JSON.parse(await page.evaluate(() => localStorage.getItem('ga_settings_v1')));
+  const saved = /Saved\.$/.test(tapText);
+  check(saved ? st.latencySource === 'tap' && Number.isInteger(st.latencyMs) && tapText.includes(`${st.latencyMs} ms`) : st.latencyMs === null, `strumming test saves only what it reports (${tapText})`);
+  await page.screenshot({ path: join(SHOTS, 'S16_latency_phone_dark.png'), fullPage: true });
+  await noScroll('latency');
+  await page.click('#lt-reset');
+  st = JSON.parse(await page.evaluate(() => localStorage.getItem('ga_settings_v1')));
+  check(st.latencyMs === null && st.latencySource === 'estimate' && /estimated/.test(await page.textContent('#lt-now')), 'reset returns to the estimate');
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ga_settings_v1')); s.a4Hz = 440; s.noiseGate = 0.5; localStorage.setItem('ga_settings_v1', JSON.stringify(s)); });
+
   // Offline reload
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.goto(`${base}#/tuner`, { waitUntil: 'networkidle' });
@@ -416,7 +477,7 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#tabs a', { timeout: 10000 });
   check((await page.textContent('h1')) === 'Tuner', 'app reloads offline from the service worker cache');
-  for (const [hash, title] of [['#/metronome', 'Metronome'], ['#/chords/G/7', 'Chords'], ['#/practice', 'Practice']]) {
+  for (const [hash, title] of [['#/metronome', 'Metronome'], ['#/chords/G/7', 'Chords'], ['#/chords/quiz', 'Chord quiz'], ['#/practice', 'Practice'], ['#/settings', 'Settings'], ['#/settings/latency', 'Audio delay']]) {
     await page.evaluate((h) => { location.hash = h; }, hash);
     await page.waitForFunction((t) => document.querySelector('h1')?.textContent === t, title, { timeout: 5000 }).catch(() => {});
     check((await page.textContent('h1')) === title, `offline: ${title} screen works`);
@@ -427,14 +488,16 @@ try {
   const desk = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
   desk.on('pageerror', (e) => errors.push(e.message));
   desk.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  for (const [hash, name] of [['#/tuner', 'S03_tuner'], ['#/metronome', 'S07_metronome'], ['#/chords/F%23/m7', 'S09_S10_chords'], ['#/chords/quiz', 'S11_quiz'], ['#/practice', 'S12_practice_list']]) {
+  for (const [hash, name] of [['#/tuner', 'S03_tuner'], ['#/metronome', 'S07_metronome'], ['#/chords/F%23/m7', 'S09_S10_chords'], ['#/chords/quiz', 'S11_quiz'], ['#/settings', 'S15_settings'], ['#/settings/latency', 'S16_latency'], ['#/practice', 'S12_practice_list']]) {
     await desk.goto(`${base}${hash}`, { waitUntil: 'networkidle' });
     await desk.screenshot({ path: join(SHOTS, `${name}_desktop_light.png`) });
     check(!(await desk.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `no horizontal scroll: desktop ${name}`);
     const clipped = await desk.evaluate(() => [...document.querySelectorAll('#view button, #view input, #view a')].filter((b) => {
       const r = b.getBoundingClientRect(); if (!r.width) return false;
-      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return r.top < innerHeight && !(hit === b || b.contains(hit));
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      if (cy < 0 || cy >= innerHeight || cx < 0 || cx >= innerWidth) return false; // off screen: nothing to hit
+      const hit = document.elementFromPoint(cx, cy);
+      return !(hit === b || b.contains(hit));
     }).map((b) => b.textContent.trim() || b.getAttribute('aria-label')));
     check(clipped.length === 0, `desktop ${name}: every visible control is on top and clickable${clipped.length ? ` (covered: ${clipped.join(', ')})` : ''}`);
   }

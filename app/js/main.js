@@ -5,6 +5,7 @@ import { tunerView } from './views/tuner.js';
 import { metronomeView } from './views/metronome.js';
 import { chordsView } from './views/chords.js';
 import { quizView } from './views/quiz.js';
+import { settingsView, latencyView } from './views/settings.js';
 import { practiceListView, practicePlayView, practiceResultView } from './views/practice.js';
 
 const TABS = [
@@ -21,6 +22,8 @@ route('/metronome', metronomeView);
 route('/chords', chordsView);
 route('/chords/quiz', quizView);
 route('/chords/:root/:quality', chordsView);
+route('/settings', settingsView);
+route('/settings/latency', latencyView);
 route('/practice', practiceListView);
 route('/practice/:id', practicePlayView);
 route('/practice/:id/result', practiceResultView);
