@@ -3,10 +3,9 @@
 import { ensureMic, currentMic, releaseMic } from '../audio/session.js';
 import { MicError } from '../audio/mic.js';
 import { getAudio } from '../audio/context.js';
-import { detectPitch } from '../dsp/pitch.js';
 import { hzToNote, noteToHz } from '../dsp/notes.js';
 import { pluck } from '../synth/pluck.js';
-import { Tuner, Chromatic } from '../tuner/tuner.js';
+import { Tuner, Chromatic, instrumentPitch, PITCH_WINDOW } from '../tuner/tuner.js';
 import { gateRms } from '../settings.js';
 import { renderMeter, setMeter } from '../ui/meter.js';
 import { renderHeadstock, updateHeadstock } from '../ui/headstock.js';
@@ -14,10 +13,9 @@ import { permissionCard } from '../ui/permission.js';
 import { radioGroup, bindRadio } from '../ui/radio.js';
 import { icon } from '../ui/icons.js';
 import { toast } from '../ui/toast.js';
-import { TUNINGS, GROUPS, tuningById, letter, customNotes, checkCustomTuning } from '../data/tunings.js';
+import { TUNINGS, GROUPS, INSTRUMENTS, instrumentById, tuningsFor, tuningById, letter, customNotes, checkCustomTuning } from '../data/tunings.js';
 import { store } from '../store.js';
 
-const WINDOW = 2048;
 const TONE_SECONDS = 3;
 
 const loadSettings = () => store.load('ga_settings_v1');
@@ -48,16 +46,19 @@ function stopTone() {
   if (tone) { try { tone.stop(); } catch { /* already ended */ } tone = null; }
 }
 
-function sheetList(current, custom) {
+function sheetList(current, custom, instrumentId) {
   const group = (id, title, list) => `<li class="section label-caps" id="tg-${id}">${title}</li>
     <li><div role="radiogroup" aria-labelledby="tg-${id}">${list.map((t) => `
       <button type="button" role="radio" data-tuning="${t.id}" aria-checked="${t.id === current.id}">${icon('check', { cls: 'check' })}<span class="name"></span><span class="detail">${t.strings.map(letter).join(' ')}</span></button>`).join('')}
     </div></li>`;
   const isCustom = current.id.startsWith('custom-');
-  return `<ul class="list">${GROUPS.map(([g, title]) => group(g, title, TUNINGS.filter((t) => t.group === g))).join('')}
-    ${custom.length ? group('custom', 'Custom', custom) : '<li class="section label-caps">Custom</li><li class="pad small muted">No custom tunings yet.</li>'}
-    <li class="pad row"><button class="btn" type="button" data-new>${icon('plus')}New custom tuning</button>
-      ${isCustom ? `<button class="btn danger" type="button" data-delete="${current.id}"></button>` : ''}</li></ul>`;
+  const presets = tuningsFor(instrumentId);
+  const guitar = instrumentId === 'guitar6';
+  return `<div class="pad">${radioGroup({ label: 'Instrument', cls: 'chips', id: 'ts-instrument', value: instrumentId, options: INSTRUMENTS.map((i) => [i.id, i.name]) })}</div>
+    <ul class="list">${GROUPS.map(([g, title]) => { const list = presets.filter((t) => t.group === g); return list.length ? group(g, title, list) : ''; }).join('')}
+    ${!guitar ? '' : custom.length ? group('custom', 'Custom', custom) : '<li class="section label-caps">Custom</li><li class="pad small muted">No custom tunings yet.</li>'}
+    ${guitar ? `<li class="pad row"><button class="btn" type="button" data-new>${icon('plus')}New custom tuning</button>
+      ${isCustom ? `<button class="btn danger" type="button" data-delete="${current.id}"></button>` : ''}</li>` : ''}</ul>`;
 }
 
 function sheetEditor(strings) {
@@ -77,6 +78,8 @@ export const tunerView = {
   enter(el) {
     let settings = loadSettings();
     let tuning = tuningById(settings.tuner.tuningId, settings.customTunings);
+    const instrumentOf = (t) => instrumentById(t.instrumentId || 'guitar6');
+    let sheetInstrument = instrumentOf(tuning).id;
     let mode = ['manual', 'chromatic'].includes(settings.tuner.mode) ? settings.tuner.mode : 'auto';
     let target = 0; // manual mode and ear mode: string index, 0 = 6th string
     let stage = 'card'; // 'card' | 'ear' | 'listen'
@@ -101,8 +104,11 @@ export const tunerView = {
     const modeWrap = el.querySelector('#t-mode-wrap');
 
     const showControls = () => {
-      tuningBtn.innerHTML = `${tuning.name.length > 18 ? `${tuning.name.slice(0, 17)}…` : tuning.name}<span class="mono muted">${tuning.strings.map(letter).join(' ')}</span>`;
-      tuningBtn.setAttribute('aria-label', `Tuning: ${tuning.name}, ${tuning.strings.join(' ')}. Change tuning`);
+      const inst = instrumentOf(tuning);
+      const name = `${inst.short ? `${inst.short}: ` : ''}${tuning.name}`;
+      const notesText = tuning.strings.length > 7 ? `${tuning.strings.length} strings` : tuning.strings.map(letter).join(' ');
+      tuningBtn.innerHTML = `${name.length > 24 ? `${name.slice(0, 23)}…` : name}<span class="mono muted">${notesText}</span>`;
+      tuningBtn.setAttribute('aria-label', `Tuning: ${inst.name}, ${tuning.name}, ${tuning.strings.join(' ')}. Change tuning`);
       tuningBtn.hidden = stage === 'listen' && mode === 'chromatic';
       modeWrap.hidden = stage === 'ear';
     };
@@ -111,24 +117,30 @@ export const tunerView = {
     // S05: tuning sheet with custom tunings
     function showList() {
       settings = loadSettings();
-      sheetBody.innerHTML = sheetList(tuning, settings.customTunings);
+      sheetBody.innerHTML = sheetList(tuning, settings.customTunings, sheetInstrument);
+      bindRadio(sheetBody.querySelector('#ts-instrument'), (v) => {
+        sheetInstrument = v;
+        showList();
+        sheetBody.querySelector(`#ts-instrument [data-value="${v}"]`).focus();
+      });
       // Names go in as text: custom names are typed by the user.
       sheetBody.querySelectorAll('[data-tuning]').forEach((b) => { b.querySelector('.name').textContent = tuningById(b.dataset.tuning, settings.customTunings).name; });
       const del = sheetBody.querySelector('[data-delete]');
       if (del) { del.textContent = `Delete ${tuning.name}`; }
     }
     function showEditor() {
-      const start = tuning.strings.every((n) => customNotes().includes(n)) ? tuning.strings : TUNINGS[0].strings;
+      const start = tuning.strings.length === 6 && tuning.strings.every((n) => customNotes().includes(n)) ? tuning.strings : TUNINGS[0].strings;
       sheetBody.innerHTML = sheetEditor(start);
       sheetBody.querySelector('#ct-name').focus();
     }
     function choose(t) {
       tuning = t;
-      saveTuner({ tuningId: t.id });
+      target = 0;
+      saveTuner({ tuningId: t.id, instrumentId: instrumentOf(t).id });
       sheet.close();
       rerender(); // new targets, tuned marks cleared
     }
-    tuningBtn.addEventListener('click', () => { showList(); sheet.showModal(); sheet.querySelector('#ts-title').focus(); });
+    tuningBtn.addEventListener('click', () => { sheetInstrument = instrumentOf(tuning).id; showList(); sheet.showModal(); sheet.querySelector('#ts-title').focus(); });
     sheet.querySelector('[data-close]').addEventListener('click', () => sheet.close());
     sheet.addEventListener('click', (e) => {
       if (e.target === sheet) { sheet.close(); return; } // backdrop
@@ -204,7 +216,7 @@ export const tunerView = {
       head.addEventListener('click', (e) => {
         const peg = e.target.closest('button.peg');
         if (!peg) return;
-        target = 6 - Number(peg.dataset.string);
+        target = notes.length - Number(peg.dataset.string);
         updateHeadstock(head, { notes, states: [], selected: target });
         playTone(notes[target], settings.a4Hz);
       });
@@ -233,9 +245,13 @@ export const tunerView = {
       const manual = mode === 'manual';
       const minRms = gateRms(settings.noiseGate);
       const tuner = chromatic ? new Chromatic({ a4: settings.a4Hz }) : new Tuner(notes, { a4: settings.a4Hz, target: manual ? target : null });
+      const n = notes.length;
+      const pitchCfg = instrumentOf(tuning).pitch;
+      const WINDOW = PITCH_WINDOW * pitchCfg.decimate;
+      if (target >= n) target = 0;
       const win = new Float32Array(WINDOW);
       let blocks = 0, latest = null, raf = 0;
-      const idleHint = chromatic ? () => 'Play any note.' : manual ? () => `Pluck string ${6 - target}, ${notes[target]}.` : () => 'Pluck one string and let it ring.';
+      const idleHint = chromatic ? () => 'Play any note.' : manual ? () => `Pluck string ${n - target}, ${notes[target]}.` : () => 'Pluck one string and let it ring.';
 
       body.innerHTML = `<div class="tuner-stage">
         ${renderMeter({ label: 'Tuning' })}
@@ -266,7 +282,7 @@ export const tunerView = {
         head.addEventListener('click', (e) => {
           const peg = e.target.closest('button.peg');
           if (!peg) return;
-          target = 6 - Number(peg.dataset.string);
+          target = n - Number(peg.dataset.string);
           tuner.setTarget(target);
           latest = null;
           setMeter(meter, null);
@@ -303,32 +319,32 @@ export const tunerView = {
         if (r.state === 'in-tune') meter.dataset.band = 'in-tune';
         const noteEl = $('#t-note');
         if (r.string >= 0 && live) {
-          const n = hzToNote(tuner.hz[r.string], settings.a4Hz);
-          noteEl.textContent = n.name; $('#t-oct').textContent = n.octave;
+          const nt = hzToNote(tuner.hz[r.string], settings.a4Hz);
+          noteEl.textContent = nt.name; $('#t-oct').textContent = nt.octave;
           noteEl.classList.toggle('idle', false);
           noteEl.classList.toggle('ok', r.state === 'in-tune');
           const c = Math.round(r.cents);
-          $('#t-detail').textContent = `String ${6 - r.string}, ${c === 0 ? 'in tune' : `${Math.abs(c)} cents ${c < 0 ? 'flat' : 'sharp'}`}`;
+          $('#t-detail').textContent = `String ${n - r.string}, ${c === 0 ? 'in tune' : `${Math.abs(c)} cents ${c < 0 ? 'flat' : 'sharp'}`}`;
           $('#t-hint').textContent = r.state === 'in-tune' ? (manual ? 'In tune. Choose the next string.' : 'In tune. Next string.')
             : Math.abs(c) > 50 ? (c < 0 ? 'Far too low: is this the right string?' : 'Far too high: is this the right string?')
-              : c < 0 ? 'Too low: tighten slowly.' : 'Too high: loosen slowly.';
+              : c === 0 ? 'In tune. Let it ring.' : c < 0 ? 'Too low: tighten slowly.' : 'Too high: loosen slowly.';
         } else {
           noteEl.classList.add('idle'); noteEl.classList.remove('ok');
           $('#t-hint').textContent = idleHint();
         }
         paintHead(r);
         r.tuned.forEach((t, s) => {
-          if (t && !lastTuned[s]) el.querySelector('#tuner-live').textContent = `String ${6 - s}, ${notes[s]}, in tune`;
+          if (t && !lastTuned[s]) el.querySelector('#tuner-live').textContent = `String ${n - s}, ${notes[s]}, in tune`;
         });
         lastTuned = r.tuned.slice();
       };
 
       const unsubscribe = mic.onBlock(({ samples }) => {
-        const n = Math.min(samples.length, WINDOW);
-        win.copyWithin(0, n);
-        win.set(samples.subarray(samples.length - n), WINDOW - n);
+        const k = Math.min(samples.length, WINDOW);
+        win.copyWithin(0, k);
+        win.set(samples.subarray(samples.length - k), WINDOW - k);
         if (++blocks % 2) return;
-        latest = tuner.update(detectPitch(win, sr, { minRms }), performance.now());
+        latest = tuner.update(instrumentPitch(win, sr, pitchCfg, minRms), performance.now());
         if (!raf) raf = requestAnimationFrame(render);
       });
 

@@ -110,3 +110,21 @@ h1[tabindex="-1"]:focus { outline: none; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
 .card.warn { box-shadow: inset 4px 0 0 var(--warning); }
 label.btn { cursor: pointer; }
+
+/* Practice: scales, multiplier */
+.switches { gap: var(--sp-1); }
+.switches .switch { text-align: left; }
+.scale-board svg, .play-note svg { width: 100%; height: auto; max-width: 420px; display: block; margin-inline: auto; }
+.badge.mult { font-size: var(--fs-base); min-height: 32px; padding: 0 var(--sp-3); }
+.track .block.note { justify-content: center; padding-left: 0; font-size: var(--fs-sm); }
+
+/* Fretboard */
+.fretboard .string { stroke: var(--text-muted); stroke-width: 1.5; }
+.fretboard .fret { stroke: var(--border-input); stroke-width: 2; }
+.fretboard .nut { stroke: var(--text); stroke-width: 6; }
+.fretboard .inlay { fill: var(--border-input); }
+.fretboard .dot { fill: var(--accent); }
+.fretboard .finger { fill: var(--on-accent); font-size: 11px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.fretboard .marker { stroke: var(--text-muted); fill: none; stroke-width: 1.8; }
+.fretboard .string-name { fill: var(--text-muted); font-size: 12px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.fretboard .fret-no { fill: var(--text-muted); font-size: 10px; text-anchor: middle; }

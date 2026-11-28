@@ -1,6 +1,6 @@
-// Browser check for the app (plan-M1.md acceptance 9, plan-M2.md acceptance 6, plan-M3.md acceptance 7). Chrome's fake microphone plays
+// Browser check for the app (plan-M1.md acceptance 9, plan-M2.md acceptance 6, plan-M3.md acceptance 7, plan-M4.md acceptance 10). Chrome's fake microphone plays
 // a plucked A2 every second. Checks the tuner, a full practice run, offline reload,
-// console errors and layout; screenshots go to replica/build-screens/M3/.
+// console errors and layout; screenshots go to replica/build-screens/M4/.
 // Needs playwright-core (npm i --no-save playwright-core) and Chrome (BROWSER=msedge for Edge).
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { pluck } from '../app/js/synth/pluck.js';
 import { noteToHz } from '../app/js/dsp/notes.js';
 import { ROOT } from './fixtures.js';
 
-const SHOTS = join(ROOT, 'replica', 'build-screens', 'M3');
+const SHOTS = join(ROOT, 'replica', 'build-screens', 'M4');
 mkdirSync(SHOTS, { recursive: true });
 
 // Fake mic audio: A2 plucked once a second for 12 s
@@ -155,6 +155,39 @@ try {
   await noScroll('tune by ear');
   await page.click('#t-use-mic');
   check(await page.locator('[data-action="mic"]').count() === 1, 'back to the microphone card');
+
+  // M4 instruments
+  await page.click('#t-tuning');
+  check(await page.locator('#ts-instrument [role="radio"]').count() === 6, 'tuning sheet offers six instruments');
+  await page.click('#ts-instrument [data-value="bass4"]');
+  check(await page.locator('#tuning-sheet [data-tuning]').count() === 2 && !(await page.locator('#tuning-sheet [data-new]').count()), 'bass: two presets, no custom tunings');
+  await page.click('#tuning-sheet [data-tuning="b4-standard"]');
+  check(/Bass: Standard/.test(await page.textContent('#t-tuning')), 'bass chosen');
+  await page.click('[data-action="ear"]');
+  check(await page.locator('#t-head button.peg').count() === 4 && await page.getAttribute('#t-head .peg[data-string="4"]', 'aria-label') === 'String 4, E1', 'bass headstock: four pegs, string 4 is E1');
+  await page.click('#t-use-mic');
+  await page.click('#t-tuning');
+  await page.click('#ts-instrument [data-value="guitar12"]');
+  await page.click('#tuning-sheet [data-tuning="g12-standard"]');
+  await page.click('[data-action="mic"]');
+  await page.waitForFunction(() => /String 10,/.test(document.querySelector('#t-detail')?.textContent || ''), null, { timeout: 10000 }).catch(() => {});
+  check(await page.locator('#t-head .peg').count() === 12 && /String 10,/.test(await page.textContent('#t-detail')), `12-string: twelve pegs, A2 read as string 10 (${await page.textContent('#t-detail')})`);
+  const hintNow = await page.textContent('#t-hint'), detailNow = await page.textContent('#t-detail');
+  check(!/in tune/.test(detailNow) || /^In tune/.test(hintNow), `hint agrees with the reading (${detailNow} / ${hintNow})`);
+  const pegGap = await page.evaluate(() => { const r = [...document.querySelectorAll('#t-head .peg')].map((p) => p.getBoundingClientRect()); return Math.min(...r.flatMap((a, i) => r.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)))); });
+  check(pegGap >= 44, `12-string pegs do not overlap (closest ${Math.round(pegGap)} px)`);
+  await page.screenshot({ path: join(SHOTS, 'S03_tuner_12string_phone_dark.png'), fullPage: true });
+  await noScroll('12-string');
+  await page.click('#t-tuning');
+  await page.click('#ts-instrument [data-value="ukulele"]');
+  await page.screenshot({ path: join(SHOTS, 'S05_instruments_phone_dark.png') });
+  await page.click('#tuning-sheet [data-tuning="uke-standard"]');
+  check(await page.locator('#t-head .peg').count() === 4 && /Ukulele/.test(await page.textContent('#t-tuning')), 'ukulele: four pegs');
+  await page.click('#t-tuning');
+  await page.click('#ts-instrument [data-value="guitar6"]');
+  await page.click('#tuning-sheet [data-tuning="standard"]');
+  check(JSON.parse(await page.evaluate(() => localStorage.getItem('ga_settings_v1'))).tuner.instrumentId === 'guitar6', 'back to guitar, instrument saved');
+  await page.click('#t-stop');
 
   // S07 metronome
   await page.click('#tabs a[data-tab="metronome"]');
@@ -403,7 +436,7 @@ try {
 
   // M3 practice: four exercises, recent attempts, loop mode
   await page.goto(`${base}#/practice`, { waitUntil: 'networkidle' });
-  check(await page.locator('[data-ex]').count() === 4, 'four exercises listed');
+  check(await page.locator('[data-ex]').count() === 6, 'six exercises listed (four chord, two scale)');
   check(await page.locator('[data-ex="g-c"] details.recent tbody tr').count() === 1, 'G to C shows its recent attempt');
   check(/No points scored yet/.test(await page.textContent('[data-ex="g-c"]')), 'a zero-point run is not called "not played"');
   const rowH = await page.evaluate(() => { const r = [...document.querySelectorAll('[data-ex="em-c-g-d"] .chord-card')].map((c) => c.getBoundingClientRect().top); return new Set(r.map(Math.round)).size; });
@@ -437,6 +470,43 @@ try {
   await page.selectOption('[data-ex="am-f-c-g"] [data-section]', '-1');
   await page.click('#p-loop');
   check(await page.locator('[data-ex="am-f-c-g"] .loop-part').isHidden(), 'loop part hidden when loop is off');
+
+  // M4 practice: scale exercise, adaptive tempo
+  check(await page.locator('[data-ex="e-minor-pent"] .scale-board svg.fretboard').count() === 1 && !(await page.locator('[data-ex="e-minor-pent"] .loop-part').count()), 'scale card shows its notes on a fretboard, no loop part');
+  // 110 BPM: notes 0.545 s apart drift against the fake plucks (1 s apart), so some plucks must land in a note's window
+  for (let i = 0; i < 10; i++) await page.click('[data-ex="e-minor-pent"] [data-step="5"]');
+  await page.click('[data-ex="e-minor-pent"] [data-start]');
+  await page.waitForSelector('[data-strip] .block.note', { timeout: 10000 });
+  const firstNotes = (await page.locator('[data-strip] .block').allTextContents()).slice(0, 4).join(' ');
+  check(firstNotes === 'E2 G2 A2 B2' && /110 BPM, one note per beat/.test(await page.textContent('.play-head .sub')), `scale track shows notes (${firstNotes})`);
+  await page.waitForTimeout(3000);
+  check(await page.locator('.play-note svg.fretboard .dot').count() === 1 && /^Then /.test(await page.textContent('[data-next]')), `current note on the fretboard, next named (${await page.textContent('[data-next]')})`);
+  check(await page.locator('[data-mult]').isHidden(), 'no multiplier badge before a streak');
+  await page.screenshot({ path: join(SHOTS, 'S13_scale_play_phone_dark.png') });
+  await noScroll('scale play');
+  await page.waitForURL(/#\/practice\/e-minor-pent\/result/, { timeout: 30000 });
+  const scaleAttempt = await page.evaluate(() => JSON.parse(localStorage.getItem('ga_practice_v1')).attempts[0]);
+  check(scaleAttempt.exerciseId === 'e-minor-pent' && scaleAttempt.offsetsMs.length === 24 && typeof scaleAttempt.bestStreak === 'number', `scale run stored: 24 notes judged, ${scaleAttempt.split.missed} missed, best streak ${scaleAttempt.bestStreak}`);
+  check(scaleAttempt.offsetsMs.filter((x) => x != null).length >= 4, `plucks inside a note's window were matched and judged by pitch (${scaleAttempt.offsetsMs.filter((x) => x != null).length} of 24)`);
+  check(/By note/.test(await page.textContent('#view')) && /E2/.test(await page.textContent('.per-chord')), 'result lists notes');
+  await page.screenshot({ path: join(SHOTS, 'S14_scale_result_phone_dark.png'), fullPage: true });
+
+  await page.goto(`${base}#/practice`, { waitUntil: 'networkidle' });
+  await page.click('#p-adapt');
+  await page.click('#p-loop');
+  await page.click('[data-ex="g-c"] [data-start]');
+  await page.waitForSelector('[data-strip] .block', { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelectorAll('[data-strip] .block.miss, [data-strip] .block.hit').length >= 2, null, { timeout: 20000 });
+  await page.click('[data-stop]');
+  await page.waitForSelector('[data-next-bpm]', { timeout: 5000 }).catch(() => {});
+  const adapted = await page.evaluate(() => JSON.parse(localStorage.getItem('ga_practice_v1')));
+  const nextText = await page.textContent('[data-next-bpm]').catch(() => '');
+  const a0 = adapted.attempts[0];
+  const expectNext = a0.accuracy >= 0.9 ? a0.bpm + 5 : a0.accuracy < 0.6 ? a0.bpm - 5 : a0.bpm;
+  check(adapted.lastBpm['g-c'] === Math.min(120, Math.max(40, expectNext)) && nextText.includes(`${adapted.lastBpm['g-c']} BPM`), `adaptive tempo: ${Math.round(a0.accuracy * 100)} % at ${a0.bpm} BPM sets the next run (${nextText})`);
+  await page.goto(`${base}#/practice`, { waitUntil: 'networkidle' });
+  await page.click('#p-adapt');
+  await page.click('#p-loop');
 
 
   // S15 settings
