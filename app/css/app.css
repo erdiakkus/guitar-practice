@@ -55,7 +55,16 @@ h1[tabindex="-1"]:focus { outline: none; }
 .bpm-input:hover { border-bottom-color: var(--border-input); }
 .bpm-input[aria-invalid="true"] { border-bottom-color: var(--danger); color: var(--danger); }
 .metro .slider .btn { flex: none; }
-.metro-start { align-self: center; min-width: 200px; }
+.metro-start { align-self: center; min-width: 200px; position: sticky; z-index: 5; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + var(--sp-3)); box-shadow: var(--shadow-pop); }
+@media (min-width: 960px) {
+  .metro-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-5); align-items: start; }
+  .metro-start { position: static; box-shadow: none; }
+}
+.metro .slider svg { width: 20px; height: 20px; color: var(--text-muted); }
+.beats.silent button::before { opacity: .35; }
+.train-grid { display: grid; gap: var(--sp-2); }
+.stepper.train { display: grid; grid-template-columns: 1fr auto 5ch auto; align-items: center; gap: var(--sp-2); }
+.stepper.train .value { font-size: var(--fs-base); }
 .metro .chips { justify-content: center; }
 
 /* Chords */

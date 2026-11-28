@@ -197,6 +197,88 @@ try {
   check(await page.inputValue('#m-bpm') === '120' && await page.locator('#m-beats [data-beat]').count() === 3 && await page.getAttribute('#m-beats [data-beat="1"]', 'data-level') === 'mute', 'tempo, meter and accents kept after a reload');
   check(!(await page.locator('#m-beats .now').count()), 'reload stops the metronome');
 
+  // M3 metronome: subdivisions, swing, sound, volume, count-in, training. Click times are read
+  // from the audio clock by recording every scheduled source start.
+  await page.evaluate(() => { localStorage.setItem('ga_metronome_v1', JSON.stringify({ v: 1, bpm: 120, meter: { beats: 4, unit: 4 }, accents: ['accent', 'normal', 'normal', 'normal'] })); });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.evaluate(() => {
+    window.__starts = [];
+    // Buffer sources (the wood sound) have their own start, so wrap both.
+    for (const proto of [AudioScheduledSourceNode.prototype, AudioBufferSourceNode.prototype]) {
+      const orig = proto.start;
+      proto.start = function (t, ...rest) { window.__starts.push(t || 0); return orig.call(this, t, ...rest); };
+    }
+  });
+  const gaps = async (ms) => {
+    await page.evaluate(() => { window.__starts = []; });
+    await page.click('#m-start'); await page.waitForTimeout(ms); await page.click('#m-start');
+    const t = await page.evaluate(() => window.__starts.slice());
+    return t.slice(1).map((x, i) => +(x - t[i]).toFixed(3));
+  };
+  const near = (a, b) => Math.abs(a - b) < 0.002;
+  await page.click('#m-sub [data-value="eighth"]');
+  let g = await gaps(1300);
+  check(g.length >= 4 && g.every((x) => near(x, 0.25)), `eighths at 120 BPM: clicks 0.25 s apart (${g.slice(0, 6).join(' ')})`);
+  await page.click('#m-sub [data-value="swing"]');
+  g = await gaps(1300);
+  check(g.length >= 4 && g.every((x, i) => near(x, i % 2 ? 1 / 6 : 1 / 3)), `swing: long-short pairs (${g.slice(0, 6).join(' ')})`);
+  await page.click('#m-sub [data-value="quarter"]');
+  await page.click('#m-sound [data-value="wood"]');
+  await page.fill('#m-volume', '30');
+  await page.dispatchEvent('#m-volume', 'input');
+  const met = await page.evaluate(() => JSON.parse(localStorage.getItem('ga_metronome_v1')));
+  check(met.sound === 'wood' && met.volume === 30 && met.subdivision === 'quarter', 'sound, volume and subdivision saved');
+
+  // S08: count-in 1 bar, stop after 4 bars, at 240 BPM (one bar = 1 s)
+  await page.fill('#m-bpm', '240'); await page.press('#m-bpm', 'Enter');
+  await page.click('#m-more');
+  await page.waitForSelector('#m-sheet[open]');
+  await page.click('#m-countin [data-value="1"]');
+  await page.click('[data-field="stopAfterBars"] [data-d="1"]');
+  check((await page.textContent('[data-field="stopAfterBars"] [data-v]')) === '4', 'stop after 4 bars set in the sheet');
+  await page.screenshot({ path: join(SHOTS, 'S08_training_sheet_phone_dark.png') });
+  await page.click('#m-sheet [data-close]');
+  check(/\(on\)/.test(await page.textContent('#m-more')), 'More button shows training is on');
+  await page.evaluate(() => { window.__starts = []; });
+  await page.click('#m-start');
+  await page.waitForTimeout(500);
+  const countInText = await page.textContent('#m-status');
+  await page.waitForFunction(() => /Start/.test(document.getElementById('m-start').textContent), null, { timeout: 8000 }).catch(() => {});
+  const ended = /Start/.test(await page.textContent('#m-start'));
+  const n = await page.evaluate(() => window.__starts.length);
+  check(/Count-in/.test(countInText), `count-in shown (${countInText})`);
+  check(ended && n === 20, `stops by itself after count-in plus 4 bars (${n} clicks, expected 20)`);
+
+  // Silent bars (play 1, mute 1) and ramp (+20 BPM every bar up to 280)
+  await page.click('#m-more');
+  await page.click('#m-train-reset');
+  await page.click('[data-field="playBars"] [data-d="1"]');
+  await page.click('[data-field="muteBars"] [data-d="1"]');
+  await page.click('#m-sheet [data-close]');
+  g = await gaps(3300);
+  check(g.some((x) => x > 1) && g.filter((x) => near(x, 0.25)).length >= 4, `silent bars leave a one-bar gap (${g.join(' ')})`);
+  await page.click('#m-more');
+  await page.click('#m-train-reset');
+  for (let i = 0; i < 20; i++) await page.click('[data-field="rampBpm"] [data-d="1"]');
+  await page.click('[data-field="rampEveryBars"] [data-d="-1"]'); await page.click('[data-field="rampEveryBars"] [data-d="-1"]'); await page.click('[data-field="rampEveryBars"] [data-d="-1"]');
+  for (let i = 0; i < 4; i++) await page.click('[data-field="maxBpm"] [data-d="-1"]');
+  const tr = await page.evaluate(() => JSON.parse(localStorage.getItem('ga_metronome_v1')).training);
+  check(tr.rampBpm === 20 && tr.rampEveryBars === 1 && tr.maxBpm === 280, `ramp set: +${tr.rampBpm} every ${tr.rampEveryBars} bar up to ${tr.maxBpm}`);
+  await page.click('#m-sheet [data-close]');
+  await page.evaluate(() => { window.__starts = []; });
+  await page.click('#m-start'); await page.waitForTimeout(3200);
+  const rampStatus = await page.textContent('#m-status');
+  await page.click('#m-start');
+  const rt = await page.evaluate(() => window.__starts.slice());
+  const rg = rt.slice(1).map((x, i) => +(x - rt[i]).toFixed(4));
+  check(near(rg[0], 0.25) && near(rg[4], 60 / 260) && near(rg[8], 60 / 280) && near(rg[rg.length - 1], 60 / 280), `ramp: 240, 260, then held at 280 BPM (${rg.join(' ')})`);
+  check(/280 BPM/.test(rampStatus), `status shows the ramped tempo (${rampStatus})`);
+  await page.click('#m-more'); await page.click('#m-train-reset'); await page.click('#m-sheet [data-close]');
+  await page.screenshot({ path: join(SHOTS, 'S07_metronome_phone_dark.png'), fullPage: true });
+  const startBox = await page.evaluate(() => { const r = document.getElementById('m-start').getBoundingClientRect(); return { bottom: r.bottom, tabs: document.getElementById('tabs').getBoundingClientRect().top }; });
+  check(startBox.bottom <= startBox.tabs, `Start stays reachable above the tab bar (${Math.round(startBox.bottom)} <= ${Math.round(startBox.tabs)})`);
+  await noScroll('metronome M3');
+
   // S09 and S10 chords
   await page.click('#tabs a[data-tab="chords"]');
   await page.waitForSelector('#c-diagram svg');
