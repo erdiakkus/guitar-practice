@@ -20,6 +20,11 @@
 .tuner-controls { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
 .tuning-btn { gap: var(--sp-2); }
 .tuning-btn .mono { font-weight: 400; }
+.tuner-hint-row { display: flex; align-items: center; justify-content: center; gap: var(--sp-3); flex-wrap: wrap; }
+.ct-strings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+@media (min-width: 600px) { .ct-strings { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ct-string { display: grid; gap: var(--sp-1); }
+.ct-strings legend { grid-column: 1 / -1; }
 .tuner-stage { display: grid; gap: var(--sp-4); justify-items: center; }
 .tuner-stage > div { width: 100%; } /* the headstock and meter size to their container */
 .tuner-stage .meter { max-width: 280px; }

@@ -12,6 +12,7 @@ import { EXERCISES } from '../app/js/data/exercises.js';
 import { OPEN_VOICINGS } from '../app/js/data/voicings.js';
 import { targetsFor } from '../app/js/practice/score.js';
 import { rng } from '../app/js/synth/pluck.js';
+import { Chromatic, HOLD_MS, IDLE_MS } from '../app/js/tuner/tuner.js';
 
 const memStorage = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) }; };
 const MET = DEFAULTS.ga_metronome_v1;
@@ -149,4 +150,19 @@ test('backup: export then import restores every document; a bad file changes not
   b.importAll(file);
   assert.equal(b.load('ga_settings_v1').leftHanded, true);
   assert.equal(b.load('ga_practice_v1').best['g-c'].score, 300);
+});
+
+test('chromatic: nearest note with octave and cents, against the chosen A4; idle after silence', () => {
+  const c = new Chromatic({ a4: 432 });
+  let r;
+  for (let ms = 0; ms <= HOLD_MS + 40; ms += 20) r = c.update({ hz: 432 * 2 ** (3 / 1200) }, ms);
+  assert.deepEqual([r.name, r.octave, Math.round(r.cents), r.state], ['A', 4, 3, 'in-tune']);
+  assert.equal(c.update({ hz: 440 }, 400).state, 'in-tune', 'one odd reading cannot move the median');
+  for (let ms = 420; ms <= 460; ms += 20) r = c.update({ hz: 440 }, ms);
+  assert.equal(r.state, 'live', '440 Hz against A4 = 432 is 32 cents sharp');
+  assert.equal(Math.round(r.cents), 32);
+  assert.equal(c.update(null, 460 + IDLE_MS - 10).state, 'live', 'last reading held briefly');
+  assert.equal(c.update(null, 460 + IDLE_MS + 10).state, 'idle');
+  r = new Chromatic().update({ hz: 82.41 }, 0);
+  assert.deepEqual([r.name, r.octave], ['E', 2]);
 });

@@ -256,3 +256,15 @@ span.peg { cursor: default; }
 .toast.warning svg { color: var(--warning); }
 .toast.success svg { color: var(--success); }
 .toast.info svg { color: var(--accent); }
+
+/* Form fields */
+.field { display: grid; gap: var(--sp-1); }
+.field label, .ct-string span { font-size: var(--fs-sm); font-weight: 600; }
+.field input, .ct-string select, .field select {
+  min-height: var(--tap-min); padding: 0 var(--sp-3); border: 1px solid var(--border-input); border-radius: var(--r-sm);
+  background: var(--bg); color: var(--text);
+}
+.field input[aria-invalid="true"], .ct-string select[aria-invalid="true"] { border-color: var(--danger); }
+.field-error { min-height: var(--lh-sm); font-size: var(--fs-sm); color: var(--danger); }
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: var(--sp-2); }

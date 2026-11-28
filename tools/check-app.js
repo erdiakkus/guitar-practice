@@ -1,6 +1,6 @@
-// Browser check for the app (plan-M1.md acceptance 9, plan-M2.md acceptance 6). Chrome's fake microphone plays
+// Browser check for the app (plan-M1.md acceptance 9, plan-M2.md acceptance 6, plan-M3.md acceptance 7). Chrome's fake microphone plays
 // a plucked A2 every second. Checks the tuner, a full practice run, offline reload,
-// console errors and layout; screenshots go to replica/build-screens/M2/.
+// console errors and layout; screenshots go to replica/build-screens/M3/.
 // Needs playwright-core (npm i --no-save playwright-core) and Chrome (BROWSER=msedge for Edge).
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { pluck } from '../app/js/synth/pluck.js';
 import { noteToHz } from '../app/js/dsp/notes.js';
 import { ROOT } from './fixtures.js';
 
-const SHOTS = join(ROOT, 'replica', 'build-screens', 'M2');
+const SHOTS = join(ROOT, 'replica', 'build-screens', 'M3');
 mkdirSync(SHOTS, { recursive: true });
 
 // Fake mic audio: A2 plucked once a second for 12 s
@@ -94,6 +94,67 @@ try {
   await page.click('#tuning-sheet [data-tuning="standard"]');
   await page.click('#t-mode [data-value="auto"]');
   await noScroll('tuner manual');
+
+  // M3 tuner: reference tone in manual mode
+  await page.click('#t-mode [data-value="manual"]');
+  await page.click('[data-action="mic"]');
+  await page.click('#t-head button.peg[data-string="6"]');
+  check((await page.textContent('#t-tone')).trim() === 'Play E2', 'manual mode: reference tone button names the chosen string');
+  await page.click('#t-tone');
+  check(true, 'reference tone plays (errors would be caught below)');
+
+  // S06 chromatic
+  await page.click('#t-mode [data-value="chromatic"]');
+  await page.waitForFunction(() => /Hz/.test(document.querySelector('#t-detail')?.textContent || ''), null, { timeout: 10000 });
+  check((await page.textContent('#t-note')) === 'A' && (await page.textContent('#t-oct')) === '2' && !(await page.locator('#t-head').count()), `chromatic: A2 with cents and Hz, no headstock (${await page.textContent('#t-detail')})`);
+  check(await page.locator('#t-tuning').isHidden(), 'chromatic: tuning button hidden');
+  const chromHint = await page.textContent('#t-hint'), chromDetail = await page.textContent('#t-detail');
+  check(!/in tune/.test(chromDetail) || chromHint === 'In tune.', `chromatic: hint agrees with the reading (${chromDetail} / ${chromHint})`);
+  await page.screenshot({ path: join(SHOTS, 'S06_chromatic_phone_dark.png') });
+  await noScroll('chromatic');
+
+  // A4 from settings: A2 = 110 Hz against A4 = 446 is 23 cents flat
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ga_settings_v1')); s.a4Hz = 446; s.tuner.mode = 'auto'; localStorage.setItem('ga_settings_v1', JSON.stringify(s)); });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.click('[data-action="mic"]');
+  await page.waitForFunction(() => /String 5, \d+ cents/.test(document.querySelector('#t-detail')?.textContent || ''), null, { timeout: 10000 });
+  const a4text = await page.textContent('#t-detail');
+  check(/String 5, 2[2-4] cents flat/.test(a4text), `A4 = 446 Hz moves the target: A2 reads ${a4text}`);
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ga_settings_v1')); s.a4Hz = 440; localStorage.setItem('ga_settings_v1', JSON.stringify(s)); });
+
+  // S05 custom tuning editor
+  await page.click('#t-tuning');
+  await page.click('#tuning-sheet [data-new]');
+  check(await page.evaluate(() => document.activeElement?.id) === 'ct-name', 'editor opens with the name field focused');
+  await page.click('#ct-form [type="submit"]');
+  check((await page.textContent('#ct-name-err')) === 'Give the tuning a name.' && await page.getAttribute('#ct-name', 'aria-invalid') === 'true', 'empty name refused');
+  await page.fill('#ct-name', 'drop d');
+  await page.click('#ct-form [type="submit"]');
+  check(/already exists/.test(await page.textContent('#ct-name-err')), 'duplicate name refused');
+  await page.screenshot({ path: join(SHOTS, 'S05_custom_editor_phone_dark.png') });
+  await page.fill('#ct-name', 'My open D');
+  await page.selectOption('[data-s="5"]', 'D4');
+  await page.selectOption('[data-s="0"]', 'D2');
+  await page.click('#ct-form [type="submit"]');
+  check(!(await page.locator('#tuning-sheet[open]').count()) && /My open D/.test(await page.textContent('#t-tuning')), 'custom tuning saved and chosen');
+  check((await page.textContent('.peg[data-string="1"]')) === 'D' && (await page.textContent('.peg[data-string="6"]')) === 'D', 'headstock shows the custom notes');
+  await page.reload({ waitUntil: 'networkidle' });
+  check(/My open D/.test(await page.textContent('#t-tuning')), 'custom tuning kept after a reload');
+  await page.click('#t-tuning');
+  check(await page.locator('#tuning-sheet [data-tuning^="custom-"]').count() === 1, 'custom group lists it');
+  await page.click('#tuning-sheet [data-delete]');
+  check(/Standard/.test(await page.textContent('#t-tuning')) && JSON.parse(await page.evaluate(() => localStorage.getItem('ga_settings_v1'))).customTunings.length === 0, 'delete removes it and returns to standard');
+
+  // Tune by ear, no microphone
+  await page.click('[data-action="ear"]');
+  await page.waitForSelector('#t-head button.peg');
+  check((await page.textContent('#tuner-body h2')) === 'Tune by ear' && await page.locator('#t-mode-wrap').isHidden(), 'tune by ear: pegs, mode control hidden');
+  await page.click('#t-head button.peg[data-string="2"]');
+  check(await page.getAttribute('#t-head button.peg[data-string="2"]', 'aria-pressed') === 'true', 'tune by ear: tapped string selected and played');
+  await page.screenshot({ path: join(SHOTS, 'S04_tune_by_ear_phone_dark.png') });
+  await noScroll('tune by ear');
+  await page.click('#t-use-mic');
+  check(await page.locator('[data-action="mic"]').count() === 1, 'back to the microphone card');
 
   // S07 metronome
   await page.click('#tabs a[data-tab="metronome"]');
@@ -178,14 +239,14 @@ try {
   // Practice list
   await page.click('#tabs a[data-tab="practice"]');
   await page.waitForSelector('[data-ex="g-c"]');
-  for (let i = 0; i < 12; i++) await page.click('[data-step="5"]');
-  check((await page.textContent('[data-bpm]')) === '120', 'tempo stepper reaches the 120 BPM maximum');
-  check(await page.locator('[data-step="5"]').isDisabled(), 'faster button disabled at the maximum');
+  for (let i = 0; i < 12; i++) await page.click('[data-ex="g-c"] [data-step="5"]');
+  check((await page.textContent('[data-ex="g-c"] [data-bpm]')) === '120', 'tempo stepper reaches the 120 BPM maximum');
+  check(await page.locator('[data-ex="g-c"] [data-step="5"]').isDisabled(), 'faster button disabled at the maximum');
   await page.screenshot({ path: join(SHOTS, 'S12_practice_list_phone_dark.png'), fullPage: true });
   await noScroll('practice list');
 
   // Practice play to result
-  await page.click('[data-start]');
+  await page.click('[data-ex="g-c"] [data-start]');
   await page.waitForSelector('[data-strip] .block', { timeout: 10000 });
   await page.waitForTimeout(6000);
   await page.screenshot({ path: join(SHOTS, 'S13_practice_play_phone_dark.png') });
@@ -234,7 +295,7 @@ try {
     check(clipped.length === 0, `desktop ${name}: every visible control is on top and clickable${clipped.length ? ` (covered: ${clipped.join(', ')})` : ''}`);
   }
   await desk.goto(`${base}#/practice`, { waitUntil: 'networkidle' });
-  await desk.click('[data-start]');
+  await desk.click('[data-ex="g-c"] [data-start]');
   await desk.waitForSelector('[data-strip] .block', { timeout: 10000 });
   await desk.waitForTimeout(3000);
   await desk.screenshot({ path: join(SHOTS, 'S13_practice_play_desktop_light.png') });

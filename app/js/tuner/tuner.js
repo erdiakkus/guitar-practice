@@ -1,7 +1,7 @@
 // Tuner logic (pure): picks the target string in auto mode (or uses the chosen one in
 // manual mode), smooths the pitch,
 // and marks a string tuned after it stays within IN_TUNE_CENTS for HOLD_MS.
-import { noteToHz, centsBetween } from '../dsp/notes.js';
+import { noteToHz, centsBetween, hzToNote } from '../dsp/notes.js';
 import { IN_TUNE_CENTS } from '../ui/meter.js';
 
 export const HOLD_MS = 300;      // in tune for this long marks the string tuned
@@ -64,5 +64,34 @@ export class Tuner {
 
   #out(state, cents) {
     return { state, string: this.string, cents, tuned: [...this.tuned] };
+  }
+}
+
+/** Chromatic mode: any pitch as the nearest note, smoothed the same way; in tune after HOLD_MS. */
+export class Chromatic {
+  constructor({ a4 = 440 } = {}) {
+    this.a4 = a4;
+    this.recent = [];
+    this.lastPitchAt = -Infinity;
+    this.midi = null;
+    this.inTuneSince = null;
+  }
+
+  /** Returns { state: 'idle' | 'live' | 'in-tune', hz, name, octave, cents } (hz null when idle). */
+  update(pitch, now) {
+    if (!pitch) {
+      if (now - this.lastPitchAt > IDLE_MS) { this.recent = []; this.inTuneSince = null; this.midi = null; return { state: 'idle', hz: null }; }
+      return this.last || { state: 'idle', hz: null };
+    }
+    this.lastPitchAt = now;
+    this.recent.push(pitch.hz);
+    if (this.recent.length > SMOOTH) this.recent.shift();
+    const hz = [...this.recent].sort((a, b) => a - b)[this.recent.length >> 1];
+    const n = hzToNote(hz, this.a4);
+    if (n.midi !== this.midi) { this.midi = n.midi; this.inTuneSince = null; }
+    if (Math.abs(n.cents) <= IN_TUNE_CENTS) { if (this.inTuneSince == null) this.inTuneSince = now; } else this.inTuneSince = null;
+    const held = this.inTuneSince != null && now - this.inTuneSince >= HOLD_MS;
+    this.last = { state: held ? 'in-tune' : 'live', hz, name: n.name, octave: n.octave, cents: n.cents };
+    return this.last;
   }
 }
