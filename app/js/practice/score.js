@@ -19,6 +19,15 @@ export function targetsFor(ex, bpm, t0, laps = 1) {
   }));
 }
 
+/**
+ * One part of an exercise to loop: chord i and the chord after it, back and forth, so each
+ * lap is one change each way. Keeps the exercise id (attempts count for the exercise).
+ */
+export function sectionExercise(ex, i) {
+  const a = ex.chords[i], b = ex.chords[(i + 1) % ex.chords.length];
+  return { ...ex, chords: [a, b], bars: (2 * ex.beatsPerChord) / ex.beatsPerBar, section: i };
+}
+
 export function timingGrade(offsetMs) {
   const a = Math.abs(offsetMs);
   if (a <= TIMING.onTime) return { grade: 'on-time', points: POINTS.onTime };

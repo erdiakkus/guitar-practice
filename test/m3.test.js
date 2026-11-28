@@ -10,7 +10,7 @@ import { CHORD_SETS, makeQuestion, setById, quizVoicing, OPTIONS } from '../app/
 import { estimateLatency, LOOPBACK, TAP } from '../app/js/calibrate/latency.js';
 import { EXERCISES } from '../app/js/data/exercises.js';
 import { OPEN_VOICINGS } from '../app/js/data/voicings.js';
-import { targetsFor } from '../app/js/practice/score.js';
+import { targetsFor, sectionExercise } from '../app/js/practice/score.js';
 import { rng } from '../app/js/synth/pluck.js';
 import { Chromatic, HOLD_MS, IDLE_MS } from '../app/js/tuner/tuner.js';
 
@@ -165,4 +165,15 @@ test('chromatic: nearest note with octave and cents, against the chosen A4; idle
   assert.equal(c.update(null, 460 + IDLE_MS + 10).state, 'idle');
   r = new Chromatic().update({ hz: 82.41 }, 0);
   assert.deepEqual([r.name, r.octave], ['E', 2]);
+});
+
+test('loop part: one change back and forth, same exercise id', () => {
+  const ex = EXERCISES.find((e) => e.id === 'am-f-c-g');
+  const part = sectionExercise(ex, 3);
+  assert.deepEqual(part.chords, ['G:maj', 'A:m']);
+  assert.equal(part.id, ex.id); assert.equal(part.section, 3);
+  const t = targetsFor(part, 60, 0, 2);
+  assert.deepEqual(t.map((x) => x.chord), ['G:maj', 'A:m', 'G:maj', 'A:m']);
+  assert.deepEqual(t.map((x) => x.time), [4, 8, 12, 16]);
+  assert.deepEqual(sectionExercise(ex, 0).chords, ['A:m', 'F:maj']);
 });

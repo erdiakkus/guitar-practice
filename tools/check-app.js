@@ -229,6 +229,24 @@ try {
   const met = await page.evaluate(() => JSON.parse(localStorage.getItem('ga_metronome_v1')));
   check(met.sound === 'wood' && met.volume === 30 && met.subdivision === 'quarter', 'sound, volume and subdivision saved');
 
+  // Each click sound rendered offline: audible, and not far louder or quieter than the plain click
+  const peaks = await page.evaluate(async () => {
+    const { scheduleClick } = await import('./js/audio/click.js');
+    const out = {};
+    for (const sound of ['click', 'wood', 'beep', 'soft']) {
+      for (const level of ['accent', 'normal', 'sub']) {
+        const ctx = new OfflineAudioContext(1, 48000 * 0.3, 48000);
+        scheduleClick(ctx, 0.01, { sound, level, volume: 0.6 });
+        const d = (await ctx.startRendering()).getChannelData(0);
+        out[`${sound}-${level}`] = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+      }
+    }
+    return out;
+  });
+  const ref = peaks['click-normal'];
+  const odd = Object.entries(peaks).filter(([k, v]) => !(v > 0.05 && v / ref > (k.endsWith('sub') ? 0.2 : 0.35) && v / ref < 2.5));
+  check(odd.length === 0, `click sounds within range of the plain click (${Object.entries(peaks).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', ')})`);
+
   // S08: count-in 1 bar, stop after 4 bars, at 240 BPM (one bar = 1 s)
   await page.fill('#m-bpm', '240'); await page.press('#m-bpm', 'Enter');
   await page.click('#m-more');
@@ -406,8 +424,19 @@ try {
   const loopAttempt = await page.evaluate(() => JSON.parse(localStorage.getItem('ga_practice_v1')).attempts[0]);
   check(loopAttempt && loopAttempt.exerciseId === 'em-c-g-d' && loopAttempt.mode === 'loop' && loopAttempt.offsetsMs.length >= 5, `Stop in loop mode scores the changes played (${loopAttempt && loopAttempt.offsetsMs.length} changes)`);
   check(/loop/.test(await page.textContent('#view')), 'result says it was a loop');
+  // Loop part: just one change, back and forth
   await page.goto(`${base}#/practice`, { waitUntil: 'networkidle' });
+  check(await page.locator('[data-ex="am-f-c-g"] .loop-part').isVisible() && !(await page.locator('[data-ex="g-c"] .loop-part').count()), 'loop part offered for longer exercises only, while looping');
+  await page.selectOption('[data-ex="am-f-c-g"] [data-section]', '0');
+  await page.click('[data-ex="am-f-c-g"] [data-start]');
+  await page.waitForSelector('[data-strip] .block', { timeout: 10000 });
+  const partBlocks = await page.locator('[data-strip] .block').allTextContents();
+  check(partBlocks.join(' ') === 'Am F' && /looping Am and F/.test(await page.textContent('.play-head .sub')), `loop part plays only Am and F (${partBlocks.join(' ')})`);
+  await page.click('[data-stop]');
+  await page.goto(`${base}#/practice`, { waitUntil: 'networkidle' });
+  await page.selectOption('[data-ex="am-f-c-g"] [data-section]', '-1');
   await page.click('#p-loop');
+  check(await page.locator('[data-ex="am-f-c-g"] .loop-part').isHidden(), 'loop part hidden when loop is off');
 
 
   // S15 settings

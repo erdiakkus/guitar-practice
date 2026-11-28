@@ -22,7 +22,7 @@ function noise(ctx) {
 }
 
 export function scheduleClick(ctx, time, { accent = false, level = accent ? 'accent' : 'normal', sound = 'click', volume = 0.6, out = ctx.destination } = {}) {
-  const peak = Math.max(0.0002, volume * (level === 'sub' ? 0.5 : 1) * ({ beep: 0.4, wood: 3 }[sound] || 1));
+  const peak = Math.max(0.0002, volume * (level === 'sub' ? 0.5 : 1) * ({ beep: 0.6, wood: 12 }[sound] || 1));
   const hz = (PITCH[sound] || PITCH.click)[level];
   const gain = ctx.createGain();
   const attack = sound === 'soft' ? 0.006 : 0.002;
@@ -36,7 +36,7 @@ export function scheduleClick(ctx, time, { accent = false, level = accent ? 'acc
     src = ctx.createBufferSource();
     src.buffer = noise(ctx);
     const band = ctx.createBiquadFilter();
-    band.type = 'bandpass'; band.frequency.value = hz; band.Q.value = 8;
+    band.type = 'bandpass'; band.frequency.value = hz; band.Q.value = 5;
     src.connect(band).connect(gain);
   } else {
     src = ctx.createOscillator();

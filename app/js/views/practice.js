@@ -7,7 +7,7 @@ import { BeatScheduler } from '../metronome/scheduler.js';
 import { OnsetDetector } from '../dsp/onset.js';
 import { strumChroma, CHROMA } from '../dsp/chroma.js';
 import { verifyChord } from '../dsp/verify.js';
-import { targetsFor, judgeTarget, summarise, TIMING } from '../practice/score.js';
+import { targetsFor, judgeTarget, summarise, sectionExercise, TIMING } from '../practice/score.js';
 import { EXERCISES, exerciseById } from '../data/exercises.js';
 import { OPEN_VOICINGS } from '../data/voicings.js';
 import { chordName } from '../music/theory.js';
@@ -67,6 +67,8 @@ export const practiceListView = {
             </div>
             <button class="btn primary lg" type="button" data-start>${icon('play')}Start</button>
           </div>
+          ${ex.chords.length > 2 ? `<label class="loop-part setting-row"${p.loop ? '' : ' hidden'}><span class="small">Loop part</span>
+            <select data-section><option value="-1">Whole exercise</option>${ex.chords.map((c, i) => `<option value="${i}"${p.section[ex.id] === i ? ' selected' : ''}>${chordName(c)} and ${chordName(ex.chords[(i + 1) % ex.chords.length])}</option>`).join('')}</select></label>` : ''}
           <div data-error></div>${recentList(p, ex.id)}</section>`;
       }).join('')}</div>`;
     el.querySelector('#p-loop').addEventListener('click', (e) => {
@@ -75,7 +77,13 @@ export const practiceListView = {
       doc.loop = b.getAttribute('aria-checked') !== 'true';
       store.save('ga_practice_v1', doc);
       b.setAttribute('aria-checked', String(doc.loop));
+      el.querySelectorAll('.loop-part').forEach((x) => { x.hidden = !doc.loop; });
     });
+    el.querySelectorAll('[data-section]').forEach((s) => s.addEventListener('change', () => {
+      const doc = store.load('ga_practice_v1');
+      doc.section[s.closest('[data-ex]').dataset.ex] = Number(s.value);
+      store.save('ga_practice_v1', doc);
+    }));
 
     el.querySelectorAll('[data-ex]').forEach((card) => {
       const ex = exerciseById(card.dataset.ex);
@@ -99,7 +107,10 @@ export const practiceListView = {
 
 export const practicePlayView = {
   enter(el, { id }) {
-    const ex = exerciseById(id);
+    const whole = exerciseById(id);
+    const loop = store.load('ga_practice_v1').loop === true;
+    const part = loop && whole ? store.load('ga_practice_v1').section[id] ?? -1 : -1;
+    const ex = whole && part >= 0 && part < whole.chords.length && whole.chords.length > 2 ? sectionExercise(whole, part) : whole;
     if (!ex) { el.innerHTML = `<div class="content screen"><header class="topbar"><h1>Practice</h1></header><p>That exercise does not exist. <a href="#/practice">All exercises</a></p></div>`; return null; }
     if (!currentMic()) {
       el.innerHTML = `<div class="content screen"><header class="topbar"><a class="btn icon ghost" href="#/practice" aria-label="Back">${icon('back')}</a><h1>${ex.name}</h1></header><div data-error>${permissionCard('prompt', { lead: 'The app listens to check each chord change.' })}</div></div>`;
@@ -117,13 +128,12 @@ export const practicePlayView = {
     const settings = store.load('ga_settings_v1');
     const latencyMs = settings.latencyMs ?? Math.round(((ctx.outputLatency || 0) + (ctx.baseLatency || 0) + (mic.settings.latency || 0)) * 1000);
     const pxPerSec = PX_PER_BEAT / spb;
-    const loop = store.load('ga_practice_v1').loop === true;
     const lapBeats = ex.bars * ex.beatsPerBar;
     let laps = 1;
     const totalBeats = () => ex.beatsPerBar + laps * lapBeats;
 
     el.innerHTML = `<div class="content screen">
-      <header class="play-head"><div><h1>${ex.name}</h1><span class="sub">${bpm} BPM, strum on each change${loop ? ', looping' : ''}</span></div>
+      <header class="play-head"><div><h1>${ex.name}</h1><span class="sub">${bpm} BPM, strum on each change${loop ? `, looping${ex.section != null ? ` ${ex.chords.map(chordName).join(' and ')}` : ''}` : ''}</span></div>
         <button class="btn" type="button" data-stop>${icon('stop')}Stop</button></header>
       <div class="count-in" aria-live="off" data-count>&nbsp;</div>
       <div class="play-chords"><div class="chord-card current" data-cur></div><div class="chord-card next" data-next></div></div>
@@ -225,7 +235,7 @@ export const practicePlayView = {
       const s = summarise(results);
       const { newBest } = store.addAttempt({
         id: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()),
-        exerciseId: ex.id, at: new Date().toISOString(), bpm, mode: loop ? 'loop' : 'play',
+        exerciseId: ex.id, at: new Date().toISOString(), bpm, mode: loop ? 'loop' : 'play', section: ex.section ?? null,
         score: s.score, stars: s.stars, accuracy: s.accuracy, split: s.split, perChord: s.perChord,
         offsetsMs: results.map((r) => (r.offsetMs == null ? null : Math.round(r.offsetMs))), latencyMs, latencySource: settings.latencyMs != null ? settings.latencySource : 'estimate',
       });
