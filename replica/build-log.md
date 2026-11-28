@@ -5,6 +5,26 @@
 | M0 steps 1 to 7 | 2026-11-12 | done; step 8 (gate on real recordings) still open | details below |
 | M1 vertical slice | 2026-11-12 | done locally; HTTPS deployment and iPhone check wait for the hosting decision | details below |
 | M2 must-haves | 2026-11-28 | done locally; 16 of 17 must-haves (the practice chord check waits for M0 step 8) | details below |
+| M3 should-haves | 2026-11-28 | done locally; every should-have; parity 90.3 | details below |
+
+## M3, 2026-11-28
+
+Plan: `plan-M3.md`. Acceptance 1 to 7 met.
+
+Done:
+- Tuner: Auto / Manual / Chromatic. Chromatic (S06) shows note, octave, cents and Hz with the same smoothing and hold (`Chromatic` in `tuner/tuner.js`). Reference tones (S04): a Play button for the chosen string in manual mode, and "Tune by ear instead" on the microphone card (pegs play their note, no microphone). Custom tunings (S05): editor in the tuning sheet, name plus six notes from B1 to E5, empty, duplicate or out-of-range input refused with messages, saved in `ga_settings_v1.customTunings`, deletable. A4 (432 to 446 Hz) and the noise gate drive the tuner, chromatic mode and the tones.
+- Metronome: subdivisions (quarter, eighths, 16ths, triplets, swing 2:1), four synthesised sounds (click, wood, beep, soft) and volume through a per-run gain node, so Stop also silences clicks already scheduled. S08 sheet: count-in (0, 1, 2, 4 bars), silent bars (play N, mute M), tempo ramp (+R BPM every K bars up to a ceiling), stop after N bars. Rules in `barPlan` (pure, tested); the ramp re-anchors the scheduler on the bar line (`setBpm(bpm, anchor)`). Status line shows count-in, bar, tempo and silent bars. Start stays above the tab bar on phones; two columns on desktop.
+- Chord quiz (S11, `#/chords/quiz`): by shape (diagram, name hidden) or by ear (strummed), eight chord sets, up to four answers, correct and wrong feedback with the right answer shown, score, streak, best streak per mode, last mode and set kept (`ga_quiz_v1`). Chord playback moved to `audio/chord-sound.js`, shared with the library.
+- Practice: three more exercises (Em C G D; A D E; Am F C G), all from the nine M0 shapes so the chord check runs on what it was tuned on. Loop switch: the exercise repeats until Stop, laps added ahead of time, the result covers every change played; a loop part (one chord change back and forth) on longer exercises. Last 10 attempts on each card. A zero-point run now reads "No points scored yet", not "Not played yet".
+- Settings (S15, `#/settings`, linked from every tool): left-handed, A4, noise gate, the delay in use and its source, backup to a JSON file and restore (checked before anything is written; a bad file changes nothing). Settings are checked on every load (`settings.js`).
+- Latency (S16, `#/settings/latency`): speaker loopback (8 clicks 0.75 s apart, onsets from the microphone, at least 6 heard, spread under 25 ms) and strumming (8 clicks with a count-in, spread under 60 ms); result saved with its source, or refused with the reason; reset to the estimate. The practice result names the delay as measured or estimated.
+- Platform: service worker 0.3.0.
+- Tests: 54 unit tests. `npm run check:app`: 154 checks pass. New: reference tone, chromatic reading (A2 at 110.0 Hz), A4 446 Hz moving the target (A2 reads 23 cents flat), custom tuning errors, save, reload and delete, tune by ear; click times read from the audio clock for eighths, swing, count-in plus stop after 4 bars (exactly 20 clicks), silent bars (a 1.25 s gap) and the ramp (240, 260, then 280 BPM); click levels rendered offline; the whole quiz flow including a wrong answer and by-ear playback; loop laps and loop part; left-handed mirroring; backup export, a refused file and a restore; both latency tests with the fake microphone (the speaker test must refuse, the strumming test measured 11 to 13 ms and saved it); every new screen offline and at 390 and 1440 px.
+
+Found by the checks or the screenshots, then fixed: chromatic hint said "Sharp" under "in tune"; subdivision labels were cut off; on desktop the sticky Start covered "More"; the wood click was about a sixth of the plain click's level and the beep was low (both raised, now checked); four-chord diagrams took two rows on a phone; an old latency result stayed on screen during a new measurement. Two checks were wrong rather than the app: the click recorder missed buffer sources (the wood sound), and the covered-control check flagged buttons whose centre was below the window.
+
+Not tested: real guitar, real room, the iPhone, and how the sounds actually sound (levels only). The speaker loopback has only been seen to refuse; a successful loopback needs real speakers and a real microphone.
+Parity after M3 (`parity.py`): 90.3 / 100, must-haves 16 of 17 (the practice row waits for M0 step 8); every should-have done. Left: seven could-haves (M4).
 
 ## M2, 2026-11-28
 

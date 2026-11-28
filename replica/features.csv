@@ -12,30 +12,30 @@ Sample-accurate timing on the audio clock,metronome,must,yes,yes,implied by any 
 Chord library root row plus quality list,chords,must,yes,yes,S09; source 5; M2: 12 roots x 12 types
 Chord diagram with frets fingers open muted strings and barre,chords,must,yes,yes,S10; source 5 and standard diagram convention; every voicing note-checked by test
 Play the chord sound,chords,must,yes,yes,S10; source 1 diagrams and audio; M2: Karplus-Strong strum of the shown voicing
-Practice exercise: scrolling chord track scored from the mic,practice,must,yes,partial,S13; sources 7 8 9; verification of the expected chord only; M1: one exercise (G to C); chord check not yet validated on real recordings (M0 step 8)
+Practice exercise: scrolling chord track scored from the mic,practice,must,yes,partial,S13; sources 7 8 9; verification of the expected chord only; M3: four exercises; chord check not yet validated on real recordings (M0 step 8)
 Timing grades (early on time late) and hit or miss per chord,practice,must,yes,yes,S13; source 9 perfect great good early late
 Results screen with score stars and accuracy,practice,must,yes,yes,S14; sources 7 8
 Works offline once installed as a PWA,platform,must,no,partial,our requirement; not evidenced for the originals (native apps); M2: every screen loads offline in Chrome; iPhone install not yet checked
 Usable layout on phone (390px) and desktop,platform,must,yes,yes,all screens; originals are phone apps plus web tools; M2: every screen checked at 390 and 1440 px
-Reference tones to tune by ear without the mic,tuner,should,yes,no,S04; source 3 fallback tones
-Chromatic tuner with note octave and cents,tuner,should,yes,no,S06; source 3 links a chromatic tuner; source 1 chromatic
-Custom tuning editor,tuner,should,yes,no,S05; GuitarTuna web pages mention custom tunings
-Reference pitch A4 adjustable (432 to 446 Hz),tuner,should,no,no,not evidenced in sources read; common tuner setting
-Noise gate or sensitivity setting,tuner,should,yes,no,S15; source 1 noise cancellation; reviews say tuner is noise sensitive
-Subdivisions: eighths sixteenths triplets swing,metronome,should,yes,no,S07; source 4
-Click sound choice and volume,metronome,should,yes,no,S07; source 4 four sounds and 0 to 100 volume
-Count-in bars (1 2 or 4),metronome,should,yes,no,S08; source 4
-Training mode: silent bars tempo ramp stop after N bars,metronome,should,yes,no,S08; source 4
+Reference tones to tune by ear without the mic,tuner,should,yes,yes,S04; source 3 fallback tones; M3: Play button in manual mode; Tune by ear from the microphone card
+Chromatic tuner with note octave and cents,tuner,should,yes,yes,S06; source 3 links a chromatic tuner; source 1 chromatic; M3: Chromatic mode with Hz
+Custom tuning editor,tuner,should,yes,yes,S05; GuitarTuna web pages mention custom tunings; M3: name and six notes B1 to E5; checked; delete
+Reference pitch A4 adjustable (432 to 446 Hz),tuner,should,no,yes,not evidenced in sources read; common tuner setting; M3: settings; drives tuner chromatic and tones
+Noise gate or sensitivity setting,tuner,should,yes,yes,S15; source 1 noise cancellation; reviews say tuner is noise sensitive; M3: settings; -70 to -20 dB
+Subdivisions: eighths sixteenths triplets swing,metronome,should,yes,yes,S07; source 4; M3: timing checked on the audio clock
+Click sound choice and volume,metronome,should,yes,yes,S07; source 4 four sounds and 0 to 100 volume; M3: click wood beep soft; levels checked offline
+Count-in bars (1 2 or 4),metronome,should,yes,yes,S08; source 4; M3
+Training mode: silent bars tempo ramp stop after N bars,metronome,should,yes,yes,S08; source 4; M3: S08 sheet; timing checked on the audio clock
 Alternative voicings per chord,chords,should,no,yes,S10; not stated in source 5 page text; standard in chord apps; M2: open E-shape and A-shape voicings with a pager
-Chord quiz: name the chord from its diagram,chords,should,yes,no,S11; source 6
-Chord quiz: name the chord by ear,chords,should,yes,no,S11; sources 1 and 6
-Quiz levels by chord set (open major open minor power sevenths sus and add barre mixed),chords,should,yes,no,S11; screenshot S11_web_quiz_levels
+Chord quiz: name the chord from its diagram,chords,should,yes,yes,S11; source 6; M3
+Chord quiz: name the chord by ear,chords,should,yes,yes,S11; sources 1 and 6; M3
+Quiz levels by chord set (open major open minor power sevenths sus and add barre mixed),chords,should,yes,yes,S11; screenshot S11_web_quiz_levels; M3: eight sets; sus without add chords
 Quiz countdown timer per question,chords,could,yes,no,S11; screenshot S11_web_quiz_question (about 20 s)
-Practice mode: tempo change and loop a section,practice,should,yes,no,S13; source 9 25 to 125 percent in 5 percent steps
-Latency calibration,settings,should,no,no,S16; not evidenced; needed for fair timing grades in a browser
-Left-hand mode mirroring diagrams headstock and fretboard,settings,should,yes,no,S15; source 1
-Settings and last tuning saved on the device,settings,should,yes,partial,S15; source 3 saves setting in browser; M2: tuning tuner mode and metronome saved; settings screen in M3
-Practice history and personal best per exercise,practice,should,yes,partial,"S14; sources 7 8 scores and stars per attempt; M1: attempts and best stored, best shown; no history view yet"
+Practice mode: tempo change and loop a section,practice,should,yes,yes,S13; source 9 25 to 125 percent in 5 percent steps; M3: BPM stepper; loop the whole exercise or one chord change
+Latency calibration,settings,should,no,yes,S16; not evidenced; needed for fair timing grades in a browser; M3: speaker loopback and strumming
+Left-hand mode mirroring diagrams headstock and fretboard,settings,should,yes,yes,S15; source 1; M3: settings; headstock and diagrams (no fretboard view yet)
+Settings and last tuning saved on the device,settings,should,yes,yes,S15; source 3 saves setting in browser; M2: tuning tuner mode and metronome saved; settings screen in M3; M3: settings screen; backup and restore
+Practice history and personal best per exercise,practice,should,yes,yes,"S14; sources 7 8 scores and stars per attempt; M1: attempts and best stored, best shown; no history view yet; M3: last 10 attempts per exercise"
 7-string and 12-string tunings,tuner,could,yes,no,S05; sources 1 and 3
 Ukulele and bass tunings,tuner,could,yes,no,S05; source 1 instrument list
 Fretboard view toggle for chords,chords,could,yes,no,S10; source 5 diagram or fretboard toggle

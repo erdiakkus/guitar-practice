@@ -6,12 +6,11 @@ Open it at https://erdiakkus.github.io/guitar-practice/ (on iPhone: Safari, Shar
 
 ## What it does
 
-- **Tuner:** pluck a string; it finds the string (or tunes the one you pick in manual mode), shows how far sharp or flat it is, and marks it once it holds in tune. 16 tunings: standard, drop, open and alternate.
-- **Metronome:** 20 to 300 BPM by slider, buttons, typing or tapping; time signatures from 2/4 to 12/8; each beat can be accented, normal or muted.
-- **Chords:** any of 12 roots and 12 chord types, with diagrams of open and barre shapes and a strummed sound.
-- **Practice:** chord changes against a click and a moving chord strip; each change is graded on time, early, late, wrong chord or missed, then scored.
-
-Chord quiz, reference tones, a chromatic tuner and more exercises are on the way.
+- **Tuner:** pluck a string; it finds the string (or tunes the one you pick in manual mode), shows how far sharp or flat it is, and marks it once it holds in tune. 16 tunings plus your own; a chromatic mode for any note; reference tones to tune by ear without the microphone.
+- **Metronome:** 20 to 300 BPM by slider, buttons, typing or tapping; time signatures from 2/4 to 12/8; accented, normal or muted beats; subdivisions and swing; four sounds; count-in, silent bars, a tempo ramp and stop after a number of bars.
+- **Chords:** any of 12 roots and 12 chord types, with diagrams of open and barre shapes and a strummed sound; a quiz by shape or by ear.
+- **Practice:** four chord-change exercises against a click and a moving chord strip; each change is graded on time, early, late, wrong chord or missed, then scored. Loop a whole exercise or one change; recent attempts are kept.
+- **Settings:** left-handed diagrams, reference pitch, noise gate, audio delay measurement, and a backup file of everything.
 
 ## Development
 
