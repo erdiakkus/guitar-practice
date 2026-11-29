@@ -44,7 +44,7 @@ When the [G]sun re[D]fuse to [G*2]shine.`,
 [Am*2]Way hay, and up she rises,
 [G*2]Way hay, and up she rises,
 [Am*2]Way hay, and up she rises,
-[Am]Early [G]in the [Am*2]morning!`,
+[Am:2]Early [G:2]in the [Am]morning!`,
   },
   {
     id: 'down-in-the-valley', title: 'Down in the Valley', credit: 'Traditional', level: 1, meter: 3, bpm: 100,
