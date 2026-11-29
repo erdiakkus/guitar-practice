@@ -51,6 +51,7 @@ const ASSETS = [
   'js/tools/draw.js',
   'js/tuner/tuner.js',
   'js/ui/chord-diagram.js',
+  'js/ui/cover.js',
   'js/ui/fretboard.js',
   'js/ui/headstock.js',
   'js/ui/icons.js',
@@ -69,6 +70,7 @@ const ASSETS = [
   'js/views/progress.js',
   'js/views/quiz.js',
   'js/views/settings.js',
+  'js/views/songs.js',
   'js/views/tools.js',
   'js/views/tuner.js',
 ];

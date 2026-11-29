@@ -14,6 +14,7 @@ import { progressView } from './views/progress.js';
 import { playChordView } from './views/play-chord.js';
 import { drawChordView } from './views/draw-chord.js';
 import { customView } from './views/custom.js';
+import { songsView, songView } from './views/songs.js';
 import './data/song-exercises.js'; // registers song play-along runs
 
 applyTheme(store.load('ga_settings_v1').theme);
@@ -41,6 +42,8 @@ route('/progress', progressView);
 route('/tools/play-chord', playChordView);
 route('/tools/draw', drawChordView);
 route('/tools/custom', customView);
+route('/songs', songsView);
+route('/songs/:id', songView);
 route('/metronome', metronomeView);
 route('/chords', chordsView);
 route('/chords/quiz', quizView);

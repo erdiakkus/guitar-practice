@@ -697,6 +697,40 @@ try {
   await page.click('[data-stop]');
   check(JSON.parse(await page.evaluate(() => localStorage.getItem('ga_practice_v1'))).custom.beatsPerChord === 2, 'custom choice saved');
 
+
+  // M5 songs
+  await page.click('#tabs a[data-tab="songs"]');
+  await page.waitForSelector('.song-row');
+  check(await page.locator('.song-row').count() === 12, 'songs: twelve public-domain songs listed');
+  await page.fill('#sg-find', 'grace');
+  check(await page.locator('.song-row').count() === 1, 'search "grace" finds one song');
+  await page.fill('#sg-find', '');
+  await page.click('#sg-level [data-value="3"]');
+  check((await page.locator('.song-row strong').allTextContents()).join() === 'Greensleeves', 'level filter: Harder');
+  await page.click('#sg-level [data-value="all"]');
+  await page.screenshot({ path: join(SHOTS, 'S_songs_phone_dark.png'), fullPage: true });
+  await noScroll('songs');
+  await page.click('a.song-row[href="#/songs/amazing-grace"]');
+  await page.waitForSelector('.lyric-sheet');
+  check(await page.locator('.sheet-line').count() === 8 && (await page.locator('.sheet-line').first().locator('.ch').allTextContents()).join(' ') === 'G G C G', 'song page: eight lines, chords above the words');
+  check(/Public domain/.test(await page.textContent('.song-head')) && await page.locator('.song-chords svg').count() === 3, 'credit, public-domain badge and the three chord diagrams');
+  check(await page.evaluate(() => getComputedStyle(document.querySelector('.sheet-line .lseg')).backgroundColor === 'rgba(0, 0, 0, 0)'), 'lyric pieces have no background (no clash with other components)');
+  await page.screenshot({ path: join(SHOTS, 'S_song_page_phone_dark.png'), fullPage: true });
+  await noScroll('song page');
+  await page.click('#so-play');
+  await page.waitForSelector('[data-strip] .block', { timeout: 10000 });
+  check((await page.textContent('.play-head h1')) === 'Amazing Grace' && /84 BPM, strum on each chord/.test(await page.textContent('.play-head .sub')), 'play along opens the song in the practice screen');
+  check(await page.getAttribute('#tabs a[data-tab="songs"]', 'aria-current') === 'page', 'play along lights the Songs tab');
+  const firstW = await page.evaluate(() => document.querySelector('[data-strip] .block').getBoundingClientRect().width);
+  check(Math.round(firstW) === 144, `a one-bar chord in 3/4 is three beats long (${Math.round(firstW)} px)`);
+  await page.waitForFunction(() => /Amazing grace/.test(document.querySelector('[data-lyric]')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
+  check(/Amazing grace, how sweet the sound/.test(await page.textContent('[data-lyric]')) && /That saved a wretch/.test(await page.textContent('[data-lyric-next]')), `current and next lyric lines shown (${await page.textContent('[data-lyric]')})`);
+  await page.screenshot({ path: join(SHOTS, 'S_song_play_phone_dark.png') });
+  await noScroll('song play');
+  await page.click('[data-stop]');
+  await page.waitForSelector('.lyric-sheet', { timeout: 5000 }).catch(() => {});
+  check(/#\/songs\/amazing-grace$/.test(page.url()), 'Stop returns to the song');
+
   // Offline reload
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.goto(`${base}#/tuner`, { waitUntil: 'networkidle' });
@@ -715,7 +749,7 @@ try {
   const desk = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
   desk.on('pageerror', (e) => errors.push(e.message));
   desk.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  for (const [hash, name] of [['#/tuner', 'S03_tuner'], ['#/metronome', 'S07_metronome'], ['#/chords/F%23/m7', 'S09_S10_chords'], ['#/chords/quiz', 'S11_quiz'], ['#/tools', 'S01_tools'], ['#/tools/draw', 'S_draw'], ['#/tools/custom', 'S_custom'], ['#/progress', 'S_progress'], ['#/settings', 'S15_settings'], ['#/settings/latency', 'S16_latency'], ['#/practice', 'S12_practice_list']]) {
+  for (const [hash, name] of [['#/tuner', 'S03_tuner'], ['#/metronome', 'S07_metronome'], ['#/chords/F%23/m7', 'S09_S10_chords'], ['#/chords/quiz', 'S11_quiz'], ['#/tools', 'S01_tools'], ['#/songs', 'S_songs'], ['#/songs/scarborough-fair', 'S_song_page'], ['#/tools/draw', 'S_draw'], ['#/tools/custom', 'S_custom'], ['#/progress', 'S_progress'], ['#/settings', 'S15_settings'], ['#/settings/latency', 'S16_latency'], ['#/practice', 'S12_practice_list']]) {
     await desk.goto(`${base}${hash}`, { waitUntil: 'networkidle' });
     await desk.screenshot({ path: join(SHOTS, `${name}_desktop_light.png`) });
     check(!(await desk.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `no horizontal scroll: desktop ${name}`);

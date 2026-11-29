@@ -10,6 +10,7 @@ import { verifyChord } from '../dsp/verify.js';
 import { targetsFor, judgeTarget, summarise, sectionExercise, lapBeats as lapBeatsOf, withMultiplier, adaptTempo, TIMING } from '../practice/score.js';
 import { noteAt, noteNeed, verifyNote } from '../practice/notes.js';
 import { renderFretboard } from '../ui/fretboard.js';
+import { songById, songSheet } from '../data/song-exercises.js';
 import { EXERCISES, exerciseById } from '../data/exercises.js';
 import { OPEN_VOICINGS } from '../data/voicings.js';
 import { chordName, STANDARD_TUNING } from '../music/theory.js';
@@ -27,6 +28,8 @@ const bpmFor = (ex) => store.load('ga_practice_v1').lastBpm[ex.id] || ex.default
 const isNotes = (ex) => ex.type === 'notes';
 const label = (key) => (key.includes(':') ? chordName(key) : key); // a chord id or a note name
 const mirrored = () => store.load('ga_settings_v1').leftHanded;
+/** Where Stop and "back" lead: the song for a song run, otherwise the exercise list. */
+const homeOf = (ex) => (ex && ex.songId ? `/songs/${ex.songId}` : '/practice');
 
 /** The scale on a short fretboard: every position once, labelled with its note letter. */
 function scaleBoard(ex) {
@@ -156,17 +159,19 @@ export const practicePlayView = {
     const pxPerSec = PX_PER_BEAT / spb;
     const lapBeats = lapBeatsOf(ex);
     const notes = isNotes(ex);
-    const unitBeats = notes ? ex.beatsPerNote : ex.beatsPerChord;
+    // A song run shows the lyric line of the chord being played.
+    const lyricLines = ex.songId ? songSheet(songById(ex.songId)).sections.flatMap((s) => s.lines.map((l) => l.segments.map((g) => g.text).join(''))) : null;
     let laps = 1;
     const totalBeats = () => ex.beatsPerBar + laps * lapBeats;
 
     el.innerHTML = `<div class="content screen">
-      <header class="play-head"><div><h1>${ex.name}</h1><span class="sub">${bpm} BPM, ${notes ? 'one note per beat' : 'strum on each change'}${loop ? `, looping${ex.section != null ? ` ${ex.chords.map(chordName).join(' and ')}` : ''}` : ''}</span></div>
+      <header class="play-head"><div><h1>${ex.name}</h1><span class="sub">${bpm} BPM, ${notes ? 'one note per beat' : ex.songId ? 'strum on each chord' : 'strum on each change'}${loop ? `, looping${ex.section != null ? ` ${ex.chords.map(chordName).join(' and ')}` : ''}` : ''}</span></div>
         <span class="badge mult" data-mult hidden></span>
         <button class="btn" type="button" data-stop>${icon('stop')}Stop</button></header>
       <div class="count-in" aria-live="off" data-count>&nbsp;</div>
       ${notes ? '<div class="play-note"><div class="scale-board" data-cur></div><p class="small muted center" data-next></p></div>'
         : '<div class="play-chords"><div class="chord-card current" data-cur></div><div class="chord-card next" data-next></div></div>'}
+      ${lyricLines ? '<div class="lyric-now"><p class="lyric" data-lyric>&nbsp;</p><p class="lyric next small muted" data-lyric-next>&nbsp;</p></div>' : ''}
       <div class="track" aria-hidden="true"><div class="strip" data-strip></div><span class="now"></span><span class="grade" data-grade></span></div>
       <p class="visually-hidden" aria-live="polite" data-say></p></div>`;
     const $ = (s) => el.querySelector(s);
@@ -177,9 +182,8 @@ export const practicePlayView = {
     });
     const t0 = scheduler.start();
     let targets = targetsFor(ex, bpm, t0);
-    const width = unitBeats * PX_PER_BEAT;
     const addBlocks = (fromTarget, fromBeat) => {
-      $('[data-strip]').insertAdjacentHTML('beforeend', targets.slice(fromTarget).map((t) => `<div class="block${notes ? ' note' : ''}" data-t="${t.i}" style="left:${(t.time - t0) * pxPerSec}px;width:${width}px">${notes ? t.note : chordName(t.chord)}</div>`).join('')
+      $('[data-strip]').insertAdjacentHTML('beforeend', targets.slice(fromTarget).map((t) => `<div class="block${notes ? ' note' : ''}" data-t="${t.i}" style="left:${(t.time - t0) * pxPerSec}px;width:${t.beats * PX_PER_BEAT}px">${notes ? t.note : chordName(t.chord)}</div>`).join('')
         + Array.from({ length: totalBeats() - fromBeat }, (_, b) => `<i class="tick" style="left:${(fromBeat + b) * PX_PER_BEAT}px"></i>`).join(''));
     };
     addBlocks(0, 0);
@@ -227,7 +231,7 @@ export const practicePlayView = {
       const beat = Math.floor((now - t0) / spb);
       $('[data-count]').textContent = now >= t0 && beat < ex.beatsPerBar ? String(beat + 1) : ' ';
 
-      const cur = targets.findIndex((t) => t.time + unitBeats * spb > now);
+      const cur = targets.findIndex((t) => t.time + t.beats * spb > now);
       if (cur !== shownCur && cur >= 0) {
         shownCur = cur;
         const nx = targets[cur + 1];
@@ -239,6 +243,11 @@ export const practicePlayView = {
           $('[data-next]').innerHTML = nx ? diagram(nx.chord) : '';
         }
         $('[data-say]').textContent = `Next: ${notes ? targets[cur].note : chordName(targets[cur].chord)}`;
+        if (lyricLines) {
+          const line = targets[cur].line;
+          $('[data-lyric]').textContent = lyricLines[line] || ' ';
+          $('[data-lyric-next]').textContent = lyricLines[line + 1] || (loop ? lyricLines[0] : ' ');
+        }
         el.querySelectorAll('.block.current').forEach((b) => b.classList.remove('current'));
         $(`.block[data-t="${cur}"]`)?.classList.add('current');
       }
@@ -298,14 +307,14 @@ export const practicePlayView = {
       stopAll();
       releaseMic();
       toast('Practice stopped because the app went to the background.', 'warning');
-      location.replace('#/practice');
+      location.replace(`#${homeOf(ex)}`);
     }
     document.addEventListener('visibilitychange', onHide);
     // Stop: in loop mode the changes played so far are scored; otherwise the run is abandoned.
     $('[data-stop]').addEventListener('click', () => {
       if (loop && results.length) { finish(); return; }
       finished = true;
-      go('/practice');
+      go(homeOf(ex));
     });
 
     return () => { finished = true; stopAll(); releaseMic(); };
@@ -333,7 +342,7 @@ export const practiceResultView = {
       <section class="card stack"><h2>By ${isNotes(ex) ? 'note' : 'chord'}</h2><div class="per-chord">
         ${Object.entries(a.perChord).map(([c, v]) => `<strong>${label(c)}</strong><div class="progress"><span style="--value:${(v.hit / (v.hit + v.miss)) * 100}%"></span></div><span class="num">${v.hit} of ${v.hit + v.miss}</span>`).join('')}
       </div><p class="xs muted">Timing allows for ${a.latencySource && a.latencySource !== 'estimate' ? 'a measured' : 'an estimated'} ${a.latencyMs} ms of audio delay on this device. <a href="#/settings/latency">Measure it</a></p></section>
-      <div class="row"><button class="btn primary lg" type="button" data-again>${icon('play')}Play again</button><a class="btn" href="#/practice">All exercises</a></div>
+      <div class="row"><button class="btn primary lg" type="button" data-again>${icon('play')}Play again</button><a class="btn" href="#${homeOf(ex)}">${ex.songId ? 'Back to the song' : 'All exercises'}</a></div>
       <div data-error></div></div>`;
     el.querySelector('[data-again]').addEventListener('click', () => startExercise(id, el.querySelector('[data-error]')));
     return null;
