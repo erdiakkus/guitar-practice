@@ -13,8 +13,10 @@ export const QUESTION_SECONDS = 20;
 const LOW_SECONDS = 5;
 
 export const quizView = {
-  enter(el) {
+  // query: mode=shape|ear starts in that mode (the Tools list links to ear training).
+  enter(el, params, query = {}) {
     const doc = store.load(KEY);
+    if (MODES[query.mode]) doc.mode = query.mode;
     const mirror = store.load('ga_settings_v1').leftHanded;
     let mode = MODES[doc.mode] ? doc.mode : 'shape';
     let set = setById(doc.chordSet);

@@ -9,19 +9,32 @@ import { chordsView } from './views/chords.js';
 import { quizView } from './views/quiz.js';
 import { settingsView, latencyView } from './views/settings.js';
 import { practiceListView, practicePlayView, practiceResultView } from './views/practice.js';
+import { toolsView } from './views/tools.js';
+import { progressView } from './views/progress.js';
+import './data/song-exercises.js'; // registers song play-along runs
 
 applyTheme(store.load('ga_settings_v1').theme);
 
 const TABS = [
-  ['tuner', 'Tuner', 'tuner'],
-  ['metronome', 'Metronome', 'metronome'],
-  ['chords', 'Chords', 'chords'],
-  ['practice', 'Practice', 'practice'],
+  ['tuner', 'Tune', 'tuner'],
+  ['songs', 'Songs', 'songs'],
+  ['learn', 'Learn', 'learn'],
+  ['tools', 'Tools', 'tools'],
+  ['progress', 'Progress', 'progress'],
 ];
+// Screens without a tab of their own light the tab they belong to.
+const TAB_OF = { metronome: 'tools', chords: 'tools', practice: 'tools', settings: 'progress' };
+const tabFor = (path) => {
+  const first = path.split('/')[1];
+  if (first === 'practice' && /^\/practice\/song~/.test(path)) return 'songs';
+  return TAB_OF[first] || first;
+};
 const tabs = document.getElementById('tabs');
 tabs.innerHTML = TABS.map(([id, label, ic]) => `<a href="#/${id}" data-tab="${id}">${icon(ic)}${label}</a>`).join('');
 
 route('/tuner', tunerView);
+route('/tools', toolsView);
+route('/progress', progressView);
 route('/metronome', metronomeView);
 route('/chords', chordsView);
 route('/chords/quiz', quizView);
@@ -34,7 +47,7 @@ route('/practice/:id/result', practiceResultView);
 
 startRouter(document.getElementById('view'), {
   onChange(path) {
-    const tab = path.split('/')[1];
+    const tab = tabFor(path);
     for (const a of tabs.children) {
       if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');

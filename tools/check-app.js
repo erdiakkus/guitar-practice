@@ -1,6 +1,6 @@
-// Browser check for the app (plan-M1.md acceptance 9, plan-M2.md acceptance 6, plan-M3.md acceptance 7, plan-M4.md acceptance 10). Chrome's fake microphone plays
+// Browser check for the app (plan-M1.md acceptance 9, plan-M2.md acceptance 6, plan-M3.md acceptance 7, plan-M4.md acceptance 10, plan-M5.md acceptance 10). Chrome's fake microphone plays
 // a plucked A2 every second. Checks the tuner, a full practice run, offline reload,
-// console errors and layout; screenshots go to replica/build-screens/M4/.
+// console errors and layout; screenshots go to replica/build-screens/M5/.
 // Needs playwright-core (npm i --no-save playwright-core) and Chrome (BROWSER=msedge for Edge).
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { pluck } from '../app/js/synth/pluck.js';
 import { noteToHz } from '../app/js/dsp/notes.js';
 import { ROOT } from './fixtures.js';
 
-const SHOTS = join(ROOT, 'replica', 'build-screens', 'M4');
+const SHOTS = join(ROOT, 'replica', 'build-screens', 'M5');
 mkdirSync(SHOTS, { recursive: true });
 
 // Fake mic audio: A2 plucked once a second for 12 s
@@ -44,7 +44,7 @@ try {
 
   // Shell and tuner
   await page.goto(base, { waitUntil: 'networkidle' });
-  check(await page.locator('#tabs a').count() === 4, 'tab bar has four tabs');
+  check(JSON.stringify(await page.locator('#tabs a').evaluateAll((a) => a.map((x) => x.dataset.tab))) === '["tuner","songs","learn","tools","progress"]', 'tab bar: Tune, Songs, Learn, Tools, Progress');
   check(await page.locator('#tabs a[aria-current="page"]').getAttribute('data-tab') === 'tuner', 'tuner is the start screen');
   await page.screenshot({ path: join(SHOTS, 'S02_mic_prompt_phone_dark.png') });
   await page.click('[data-action="mic"]');
@@ -190,7 +190,26 @@ try {
   await page.click('#t-stop');
 
   // S07 metronome
-  await page.click('#tabs a[data-tab="metronome"]');
+  // Tools hub: every tool listed; its links open the right screens
+  await page.click('#tabs a[data-tab="tools"]');
+  await page.waitForSelector('.tool-row');
+  check(await page.locator('.tool-row').count() === 11, 'tools hub lists eleven tools in four groups');
+  const tabRows = await page.evaluate(() => new Set([...document.querySelectorAll('#tabs a')].map((a) => Math.round(a.getBoundingClientRect().top))).size);
+  check(tabRows === 1, `all five tabs in one row on a phone (${tabRows} rows)`);
+  await page.screenshot({ path: join(SHOTS, 'S01_tools_hub_phone_dark.png'), fullPage: true });
+  await noScroll('tools hub');
+  await page.click('a.tool-row[href="#/tuner?mode=chromatic"]');
+  await page.waitForSelector('#t-mode');
+  check(await page.getAttribute('#t-mode [data-value="chromatic"]', 'aria-checked') === 'true', 'Chromatic tuner link starts the tuner in chromatic mode');
+  await page.click('#t-mode [data-value="auto"]');
+  await page.click('#tabs a[data-tab="tools"]');
+  await page.click('a.tool-row[href="#/tuner?sheet=1"]');
+  await page.waitForSelector('#tuning-sheet[open]', { timeout: 5000 }).catch(() => {});
+  check(await page.locator('#tuning-sheet[open]').count() === 1, 'Alternate tunings link opens the tuning list');
+  await page.keyboard.press('Escape');
+  await page.click('#tabs a[data-tab="tools"]');
+  await page.click('a.tool-row[href="#/metronome"]');
+  check(await page.getAttribute('#tabs a[data-tab="tools"]', 'aria-current') === 'page', 'metronome lights the Tools tab');
   await page.waitForSelector('#m-bpm');
   check(await page.inputValue('#m-bpm') === '100', 'metronome starts at 100 BPM');
   await page.fill('#m-bpm', '250'); await page.press('#m-bpm', 'Enter');
@@ -331,7 +350,8 @@ try {
   await noScroll('metronome M3');
 
   // S09 and S10 chords
-  await page.click('#tabs a[data-tab="chords"]');
+  await page.click('#tabs a[data-tab="tools"]');
+  await page.click('a.tool-row[href="#/chords"]');
   await page.waitForSelector('#c-diagram svg');
   check((await page.textContent('#c-name')) === 'C' && /C: x 3 2 0 1 0/.test(await page.getAttribute('#c-diagram svg', 'aria-label')), 'chords open on C major, open shape');
   check(await page.locator('#c-root [role="radio"]').count() === 12 && await page.locator('#c-quality [role="radio"]').count() === 12, '12 roots and 12 chord types');
@@ -449,7 +469,8 @@ try {
   check(JSON.parse(await page.evaluate(() => localStorage.getItem('ga_quiz_v1'))).timer === false, 'timer switch saved');
 
   // Practice list
-  await page.click('#tabs a[data-tab="practice"]');
+  await page.click('#tabs a[data-tab="tools"]');
+  await page.click('a.tool-row[href="#/practice"]');
   await page.waitForSelector('[data-ex="g-c"]');
   for (let i = 0; i < 12; i++) await page.click('[data-ex="g-c"] [data-step="5"]');
   check((await page.textContent('[data-ex="g-c"] [data-bpm]')) === '120', 'tempo stepper reaches the 120 BPM maximum');

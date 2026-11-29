@@ -75,12 +75,14 @@ function sheetEditor(strings) {
 }
 
 export const tunerView = {
-  enter(el) {
+  // query: mode=auto|manual|chromatic starts in that mode; sheet=1 opens the tuning list (Tools links).
+  enter(el, params, query = {}) {
     let settings = loadSettings();
     let tuning = tuningById(settings.tuner.tuningId, settings.customTunings);
     const instrumentOf = (t) => instrumentById(t.instrumentId || 'guitar6');
     let sheetInstrument = instrumentOf(tuning).id;
-    let mode = ['manual', 'chromatic'].includes(settings.tuner.mode) ? settings.tuner.mode : 'auto';
+    if (['auto', 'manual', 'chromatic'].includes(query.mode)) saveTuner({ mode: query.mode });
+    let mode = ['manual', 'chromatic'].includes(query.mode || settings.tuner.mode) ? (query.mode || settings.tuner.mode) : 'auto';
     let target = 0; // manual mode and ear mode: string index, 0 = 6th string
     let stage = 'card'; // 'card' | 'ear' | 'listen'
     let off = null;
@@ -359,6 +361,7 @@ export const tunerView = {
     }
 
     if (currentMic()) listen(); else showCard('prompt');
+    if (query.sheet === '1') tuningBtn.click();
     return () => { if (sheet.open) sheet.close(); stop(); };
   },
 };

@@ -62,8 +62,10 @@ const ASSETS = [
   'js/views/chords.js',
   'js/views/metronome.js',
   'js/views/practice.js',
+  'js/views/progress.js',
   'js/views/quiz.js',
   'js/views/settings.js',
+  'js/views/tools.js',
   'js/views/tuner.js',
 ];
 const DEV = self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1';
