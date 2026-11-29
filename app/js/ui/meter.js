@@ -31,16 +31,24 @@ export function renderMeter({ label = 'Tuning' } = {}) {
     const [d, e] = polar(angleFor(c), R);
     ticks.push(`<line class="tick" x1="${a.toFixed(1)}" y1="${b.toFixed(1)}" x2="${d.toFixed(1)}" y2="${e.toFixed(1)}" stroke-width="${major ? 3 : 1.5}"/>`);
   }
+  // Zones: close (within CLOSE_CENTS) under in tune (within IN_TUNE_CENTS), drawn on the arc
+  const arc = (from, to, r) => {
+    const [ax, ay] = polar(angleFor(from), r); const [bx, by] = polar(angleFor(to), r);
+    return `M${ax.toFixed(1)} ${ay.toFixed(1)} A${r} ${r} 0 0 1 ${bx.toFixed(1)} ${by.toFixed(1)}`;
+  };
+  const zones = `<path class="zone close" d="${arc(-CLOSE_CENTS, CLOSE_CENTS, R)}" fill="none" stroke-width="10" stroke-linecap="round"/>`
+    + `<path class="zone in-tune" d="${arc(-IN_TUNE_CENTS, IN_TUNE_CENTS, R)}" fill="none" stroke-width="10" stroke-linecap="round"/>`;
   // flat and sharp signs sit just below each end of the arc
   const [fx, fy0] = polar(-SWEEP, R); const [sx, sy0] = polar(SWEEP, R);
   const fy = fy0 + 32; const sy = sy0 + 32;
   return `<div class="meter" data-state="idle" role="meter" aria-label="${label}" aria-valuemin="-50" aria-valuemax="50" aria-valuenow="0" aria-valuetext="No signal">
 <svg viewBox="0 0 320 190" aria-hidden="true">
-<path class="track" d="M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke-width="6" stroke-linecap="round"/>
+<path class="track" d="M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke-width="10" stroke-linecap="round"/>
+${zones}
 ${ticks.join('')}
 <text class="flat" x="${fx.toFixed(1)}" y="${fy.toFixed(1)}" text-anchor="middle">♭</text>
 <text class="sharp" x="${sx.toFixed(1)}" y="${sy.toFixed(1)}" text-anchor="middle">♯</text>
-<g class="needle"><line x1="${CX}" y1="${CY}" x2="${CX}" y2="${CY - R + 22}" stroke-width="4" stroke-linecap="round"/><circle cx="${CX}" cy="${CY}" r="8"/></g>
+<g class="needle"><line x1="${CX}" y1="${CY}" x2="${CX}" y2="${CY - R + 14}" stroke-width="4" stroke-linecap="round"/><circle class="tip" cx="${CX}" cy="${CY - R}" r="9"/><circle cx="${CX}" cy="${CY}" r="10"/><circle class="hub" cx="${CX}" cy="${CY}" r="4"/></g>
 </svg></div>`;
 }
 

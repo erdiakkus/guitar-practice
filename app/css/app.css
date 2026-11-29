@@ -221,3 +221,12 @@ label.btn { cursor: pointer; }
 
 .per-chord a { color: var(--text); text-decoration: none; }
 .per-chord a:hover { color: var(--accent); }
+
+/* Look: depth and light, our own style */
+body { background: radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--accent) 12%, var(--bg)), var(--bg) 60%) fixed, var(--bg); }
+.card, .tool-row, .song-row, .course-row, .stat { box-shadow: 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent) inset, 0 6px 18px rgba(0, 0, 0, .18); }
+.tabbar { background: color-mix(in srgb, var(--surface) 86%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, white), var(--accent)); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent); }
+.headstock .peg { box-shadow: 0 2px 6px rgba(0, 0, 0, .25), inset 0 1px 0 color-mix(in srgb, var(--text) 10%, transparent); }
+.tuner-stage .meter { filter: drop-shadow(0 8px 24px rgba(0, 0, 0, .15)); }
+.chord-card { box-shadow: 0 4px 14px rgba(0, 0, 0, .14); }

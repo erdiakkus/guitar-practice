@@ -142,10 +142,16 @@ dialog.sheet h2:focus { outline: none; }
 /* Tuner meter */
 .meter { width: 100%; max-width: 360px; margin-inline: auto; }
 .meter .track { stroke: var(--border); }
+.meter .zone.close { stroke: color-mix(in srgb, var(--warning) 32%, transparent); }
+.meter .zone.in-tune { stroke: color-mix(in srgb, var(--success) 70%, transparent); }
 .meter .tick { stroke: var(--text-muted); }
 .meter .needle { transition: transform var(--motion-meter) linear; transform-origin: 160px 170px; }
 .meter[data-state="idle"] .needle { opacity: .35; }
 .meter .needle line, .meter .needle circle { stroke: currentColor; fill: currentColor; }
+.meter .needle { filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 55%, transparent)); }
+.meter .needle .hub { fill: var(--bg); stroke: none; }
+.meter .needle .tip { fill: var(--bg); stroke-width: 4; }
+.meter[data-state="idle"] .needle { filter: none; }
 .meter[data-band="in-tune"] { color: var(--success); }
 .meter[data-band="close"] { color: var(--warning); }
 .meter[data-band="far"] { color: var(--danger); }
@@ -154,9 +160,19 @@ dialog.sheet h2:focus { outline: none; }
 
 /* Headstock */
 .headstock { position: relative; width: 100%; max-width: 320px; margin-inline: auto; }
-.headstock svg .body { fill: var(--surface-raised); stroke: var(--border); stroke-width: 2; }
+.headstock svg .body { fill: url(#hs-body); }
+.headstock svg .body-edge { fill: none; stroke: color-mix(in srgb, var(--text) 14%, transparent); stroke-width: 2; }
+.headstock svg .hs-a { stop-color: color-mix(in srgb, var(--accent) 22%, var(--surface-raised)); }
+.headstock svg .hs-b { stop-color: var(--surface); }
+.headstock svg .metal-a { stop-color: #f2f4f7; }
+.headstock svg .metal-b { stop-color: #b9bfc8; }
+.headstock svg .metal-c { stop-color: #7d8591; }
+.headstock svg .key { fill: url(#hs-metal); stroke: rgba(0,0,0,.25); stroke-width: 1; }
+.headstock svg .shaft { stroke: #9aa1ab; stroke-width: 5; stroke-linecap: round; }
+.headstock svg .post-hole { fill: rgba(0,0,0,.45); }
+.headstock svg .nut { fill: color-mix(in srgb, var(--text) 80%, transparent); }
 .headstock svg .string { stroke: var(--text-muted); stroke-width: 1.5; }
-.headstock svg .post { fill: var(--surface); stroke: var(--border-input); stroke-width: 2; }
+.headstock svg .post { fill: url(#hs-post); stroke: rgba(0,0,0,.3); stroke-width: 1; }
 .headstock .pegs { position: absolute; inset: 0; }
 .headstock .peg {
   position: absolute; width: var(--tap-min); height: var(--tap-min); transform: translate(-50%, -50%);

@@ -28,7 +28,17 @@ export function renderHeadstock({ notes, states = [], mirror = false, interactiv
     const nutX = 135 + (n > 1 ? (s * 50) / (n - 1) : 25); // strings fan in to the nut, lowest on the left
     return `<line class="string" x1="${posX(x)}" y1="${y}" x2="${posX(nutX)}" y2="${nutY}"/>`;
   }).join('');
-  const postDots = posts.map(([x, y]) => `<circle class="post" cx="${posX(x)}" cy="${y}" r="9"/>`).join('');
+  // Tuning keys: a shaft from the post to the side, ending in a rounded key (drawn, not a photo)
+  const keys = posts.map(([x, y]) => {
+    const dir = x < 160 ? -1 : 1, x0 = posX(x), x1 = posX(x + dir * 30);
+    const kx = Math.min(posX(x + dir * 26), posX(x + dir * 46));
+    return `<line class="shaft" x1="${x0}" y1="${y}" x2="${x1}" y2="${y}"/><rect class="key" x="${kx}" y="${y - 11}" width="20" height="22" rx="7"/>`;
+  }).join('');
+  const postDots = posts.map(([x, y]) => `<circle class="post" cx="${posX(x)}" cy="${y}" r="9"/><circle class="post-hole" cx="${posX(x)}" cy="${y}" r="3"/>`).join('');
+  const nut = `<rect class="nut" x="124" y="${nutY - 4}" width="72" height="8" rx="2"/>`;
+  const defs = `<defs><linearGradient id="hs-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="hs-a"/><stop offset="1" class="hs-b"/></linearGradient>
+    <linearGradient id="hs-metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="metal-a"/><stop offset=".5" class="metal-b"/><stop offset="1" class="metal-c"/></linearGradient>
+    <radialGradient id="hs-post" cx=".35" cy=".35" r=".7"><stop offset="0" class="metal-a"/><stop offset="1" class="metal-c"/></radialGradient></defs>`;
   const body = `M126 ${H} L126 ${H - 40} Q96 ${H - 72} 92 70 Q92 28 160 18 Q228 28 228 70 Q224 ${H - 72} 194 ${H - 40} L194 ${H} Z`;
   const pegs = posts.map(([x, y], s) => {
     const px = posX(x + (x < 160 ? -1 : 1) * PEG_OFFSET);
@@ -40,7 +50,7 @@ export function renderHeadstock({ notes, states = [], mirror = false, interactiv
       : `<span class="peg" role="img" ${attrs}>${letterOf(notes[s])}</span>`;
   }).join('');
   // The outline is symmetric about x = 160, so it needs no mirroring.
-  return `<div class="headstock" style="aspect-ratio:320/${H}"><svg viewBox="0 0 320 ${H}" aria-hidden="true"><path class="body" d="${body}"/>${strings}${postDots}</svg><div class="pegs">${pegs}</div></div>`;
+  return `<div class="headstock" style="aspect-ratio:320/${H}"><svg viewBox="0 0 320 ${H}" aria-hidden="true">${defs}${keys}<path class="body" d="${body}"/><path class="body-edge" d="${body}"/>${nut}${strings}${postDots}</svg><div class="pegs">${pegs}</div></div>`;
 }
 
 /**
