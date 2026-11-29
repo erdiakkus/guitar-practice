@@ -76,17 +76,21 @@ export function renderChord(v, opts = {}) {
     const [x1, y1] = pt(v.barre.from, a); const [x2, y2] = pt(v.barre.to, a);
     const x = Math.min(x1, x2) - 7; const y = Math.min(y1, y2) - 7;
     const w = Math.abs(x2 - x1) + 14; const h = Math.abs(y2 - y1) + 14;
-    out.push(`<rect class="dot barre" x="${x}" y="${y}" width="${w}" height="${h}" rx="7"/>`);
     const finger = v.fingers[v.barre.from];
-    if (finger) out.push(`<text class="finger" x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2}">${finger}</text>`);
+    out.push(`<rect class="dot barre" data-f="${finger || 0}" x="${x}" y="${y}" width="${w}" height="${h}" rx="7"/>`);
+    if (finger) out.push(`<text class="finger" data-f="${finger}" x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2}">${finger}</text>`);
   }
 
   v.frets.forEach((f, s) => {
     if (f <= 0 || underBarre(s, f)) return;
     const [x, y] = pt(s, (rel(f) - 0.5) * FS);
-    out.push(`<circle class="dot" cx="${x}" cy="${y}" r="7"/>`);
-    if (v.fingers[s]) out.push(`<text class="finger" x="${x}" y="${y}">${v.fingers[s]}</text>`);
+    out.push(`<circle class="dot" data-f="${v.fingers[s] || 0}" cx="${x}" cy="${y}" r="7"/>`);
+    if (v.fingers[s]) out.push(`<text class="finger" data-f="${v.fingers[s]}" x="${x}" y="${y}">${v.fingers[s]}</text>`);
   });
 
   return `<svg class="chord" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${chordLabel(v)}">${out.join('')}</svg>`;
 }
+
+/** Which colour stands for which finger (the diagram's dots carry data-f with the finger). */
+export const FINGER_NAMES = ['index', 'middle', 'ring', 'little'];
+export const fingerLegend = () => `<ul class="finger-legend" aria-label="Fingers">${FINGER_NAMES.map((n, i) => `<li data-f="${i + 1}"><span class="fl-dot">${i + 1}</span>${n}</li>`).join('')}</ul>`;

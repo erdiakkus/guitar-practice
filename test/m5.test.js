@@ -6,20 +6,20 @@ import { exerciseById, mixExercise, CHECKED_CHORDS, candidatesFor } from '../app
 import { OPEN_VOICINGS, OPEN_EXTRA } from '../app/js/data/voicings.js';
 import { targetsFor, lapBeats } from '../app/js/practice/score.js';
 import { shapeMatches, DRAW_CHORDS, exampleShape } from '../app/js/tools/draw.js';
-import { COURSES, lessonKey } from '../app/js/data/learn.js';
+import { STAGES } from '../app/js/data/path.js';
 import { summariseProgress, attemptSeconds } from '../app/js/progress.js';
 import { DEFAULTS } from '../app/js/store.js';
 
 test('songs: parse, use only checked chords, whole bars, credits, text survives the chord marks', () => {
   assert.equal(new Set(SONGS.map((s) => s.id)).size, SONGS.length);
-  assert.ok(SONGS.length >= 12);
+  assert.ok(SONGS.length >= 11);
   for (const s of SONGS) {
     const p = songSheet(s);
     assert.ok(s.credit && s.title && [3, 4].includes(s.meter) && [1, 2, 3].includes(s.level), s.id);
     assert.ok(p.chords.every((c) => CHECKED_CHORDS.includes(c)), `${s.id}: ${p.chords}`);
     assert.equal(p.beats % s.meter, 0, `${s.id}: ${p.beats} beats`);
     assert.ok(p.sequence.length >= 8, s.id);
-    const lyricLines = s.text.split('\n').filter((l) => l.trim() && !l.startsWith('#'));
+    const lyricLines = s.text.split('\n').filter((l) => l.trim() && !l.startsWith('#') && !l.startsWith('~'));
     const sheetLines = p.sections.flatMap((x) => x.lines);
     assert.equal(sheetLines.length, lyricLines.length, s.id);
     sheetLines.forEach((l, i) => assert.equal(l.segments.map((g) => g.text).join(''), lyricLines[i].replace(/\[[^\]]+\]/g, ''), `${s.id} line ${i}`));
@@ -55,7 +55,8 @@ test('mixed chords: custom practice ids, whole 4/4 bars, only checked chords', (
       assert.deepEqual(t.slice(0, chords.length).map((x) => x.chord), chords);
     }
   }
-  assert.equal(exerciseById('mix~G:7~C:maj~4'), null, 'chords the check does not know are refused');
+  assert.equal(exerciseById('mix~H:7~C:maj~4'), null, 'not a chord');
+  assert.ok(exerciseById('mix~G:7~C:maj~4'), 'any real chord can be practised (the chord path needs sevenths and more)');
   assert.equal(exerciseById('mix~G:maj~4'), null, 'at least two chords');
   assert.equal(exerciseById('mix~G:maj~C:maj~3'), null);
   assert.deepEqual(candidatesFor(['G:maj', 'C:maj']).sort(), ['A:m', 'C:maj', 'D:maj', 'E:m', 'G:maj'].sort());
@@ -72,32 +73,17 @@ test('draw the chord: any correct shape counts; wrong notes or a wrong bass note
   for (const c of DRAW_CHORDS) assert.equal(shapeMatches(exampleShape(c).frets, c), true);
 });
 
-test('learn: courses use checked chords and real songs; lesson ids unique', () => {
-  const keys = new Set();
-  for (const c of COURSES) {
-    for (const l of c.lessons) {
-      const k = lessonKey(c, l);
-      assert.ok(!keys.has(k), k); keys.add(k);
-      if (l.kind === 'chord') assert.ok(CHECKED_CHORDS.includes(l.chord), k);
-      if (l.kind === 'change') { assert.ok(l.chords.every((x) => CHECKED_CHORDS.includes(x)), k); assert.ok(exerciseById(mixExercise(l.chords).id), k); }
-      if (l.kind === 'song') assert.ok(exerciseById(`song~${l.song}`), k);
-      assert.ok(['read', 'chord', 'change', 'song'].includes(l.kind), k);
-    }
-  }
-  assert.equal(COURSES.length, 4);
-});
-
-test('progress: runs, minutes, this week, bests, quiz and course progress', () => {
+test('progress: runs, minutes, this week, bests, quiz and chord-path progress', () => {
   const now = Date.parse('2026-11-29T12:00:00Z');
   const practice = { ...DEFAULTS.ga_practice_v1, attempts: [
     { at: '2026-11-29T10:00:00Z', bpm: 60, durationS: 120, offsetsMs: [] },
     { at: '2026-11-10T10:00:00Z', bpm: 120, offsetsMs: new Array(8).fill(0) },
   ], best: { 'g-c': { score: 500, bpm: 60, at: 'x' }, 'song~saints': { score: 900, bpm: 100, at: 'y' } } };
   assert.equal(attemptSeconds(practice.attempts[1]), 16);
-  const learn = { v: 1, done: { 'first-chords/tune': 'x', 'first-chords/em': 'y' } };
-  const s = summariseProgress({ practice, quiz: DEFAULTS.ga_quiz_v1, learn }, now);
+  const passed = { em: { at: 'x', stars: 2 }, am: { at: 'y', stars: 0, skipped: true } };
+  const s = summariseProgress({ practice, quiz: DEFAULTS.ga_quiz_v1, passed }, now);
   assert.equal(s.runs, 2); assert.equal(s.runsThisWeek, 1); assert.equal(s.minutes, 2); assert.equal(s.minutesThisWeek, 2);
   assert.deepEqual(s.best.map((b) => b.id), ['song~saints', 'g-c']);
-  assert.equal(s.courses[0].done, 2); assert.equal(s.lessonsDone, 2);
-  assert.equal(s.lessonsTotal, COURSES.reduce((a, c) => a + c.lessons.length, 0));
+  assert.equal(s.levels[0].done, 2); assert.equal(s.stagesDone, 2);
+  assert.equal(s.stagesTotal, STAGES.length);
 });

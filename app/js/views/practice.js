@@ -12,9 +12,10 @@ import { noteAt, noteNeed, verifyNote } from '../practice/notes.js';
 import { renderFretboard } from '../ui/fretboard.js';
 import { songById, songSheet } from '../data/song-exercises.js';
 import { EXERCISES, exerciseById } from '../data/exercises.js';
-import { OPEN_VOICINGS } from '../data/voicings.js';
+import { voicingsFor } from '../data/voicings.js';
+import { BackingPlayer, PATTERNS } from '../audio/backing.js';
 import { chordName, STANDARD_TUNING } from '../music/theory.js';
-import { renderChord } from '../ui/chord-diagram.js';
+import { renderChord, fingerLegend } from '../ui/chord-diagram.js';
 import { permissionCard } from '../ui/permission.js';
 import { icon } from '../ui/icons.js';
 import { go } from '../ui/router.js';
@@ -22,7 +23,7 @@ import { toast } from '../ui/toast.js';
 import { store } from '../store.js';
 
 const PX_PER_BEAT = 48;
-const voicingOf = (id) => OPEN_VOICINGS.find((v) => v.chord === id);
+const voicingOf = (id) => voicingsFor(id)[0];
 const diagram = (id, opts = {}) => renderChord({ ...voicingOf(id), name: chordName(id) }, { mirror: store.load('ga_settings_v1').leftHanded, ...opts });
 const bpmFor = (ex) => store.load('ga_practice_v1').lastBpm[ex.id] || ex.defaultBpm;
 const isNotes = (ex) => ex.type === 'notes';
@@ -58,12 +59,15 @@ function recentList(p, id) {
 export async function startExercise(id, errorBox, { back } = {}) {
   returnTo = back ? { id, path: back } : null;
   getAudio(); // resume audio inside the gesture
+  // Backing on the speakers (no headphones): echo cancellation keeps the app's own sound out.
+  const ex = exerciseById(id);
+  const echoCancellation = !!(ex && ex.melody && !store.load('ga_settings_v1').headphones);
   try {
-    await ensureMic();
+    await ensureMic({ echoCancellation });
   } catch (e) {
     errorBox.innerHTML = permissionCard(e instanceof MicError ? e.kind : 'busy');
     const retry = errorBox.querySelector('[data-action="mic"]');
-    if (retry) retry.addEventListener('click', () => startExercise(id, errorBox));
+    if (retry) retry.addEventListener('click', () => startExercise(id, errorBox, { back }));
     return;
   }
   go(`/practice/${id}`);
@@ -173,21 +177,38 @@ export const practicePlayView = {
         <button class="btn" type="button" data-stop>${icon('stop')}Stop</button></header>
       <div class="count-in" aria-live="off" data-count>&nbsp;</div>
       ${notes ? '<div class="play-note"><div class="scale-board" data-cur></div><p class="small muted center" data-next></p></div>'
-        : '<div class="play-chords"><div class="chord-card current" data-cur></div><div class="chord-card next" data-next></div></div>'}
+        : `<div class="play-chords fingers"><div class="chord-card current" data-cur></div><div class="chord-card next" data-next></div></div>${fingerLegend()}`}
       ${lyricLines ? '<div class="lyric-now"><p class="lyric" data-lyric>&nbsp;</p><p class="lyric next small muted" data-lyric-next>&nbsp;</p></div>' : ''}
       <div class="track" aria-hidden="true"><div class="strip" data-strip></div><span class="now"></span><span class="grade" data-grade></span></div>
       <p class="visually-hidden" aria-live="polite" data-say></p></div>`;
     const $ = (s) => el.querySelector(s);
 
+    // Songs play a backing band (guitar part, bass, melody); the click then only counts in.
+    const backing = ex.melody ? new BackingPlayer(ctx, ex, settings.backing) : null;
     const scheduler = new BeatScheduler(ctx, {
       bpm,
-      onBeat: (i, time) => { if (loop || i < totalBeats()) scheduleClick(ctx, time, { accent: i % ex.beatsPerBar === 0 }); },
+      onBeat: (i, time) => {
+        if (!loop && i >= totalBeats()) return;
+        if (!backing || i < ex.beatsPerBar) scheduleClick(ctx, time, { accent: i % ex.beatsPerBar === 0 });
+        if (backing) backing.scheduleBeat(i - ex.beatsPerBar, time, spb);
+      },
     });
     const t0 = scheduler.start();
     let targets = targetsFor(ex, bpm, t0);
+    // Songs: the guitar part's strums as arrows under the chord blocks (down and up).
+    const pattern = ex.melody ? PATTERNS[ex.beatsPerBar] || PATTERNS[4] : [];
+    const strumMarks = (fromBeat) => {
+      let out = '';
+      for (let bar = Math.ceil(fromBeat / ex.beatsPerBar); bar * ex.beatsPerBar < totalBeats(); bar++) {
+        if (bar === 0) continue; // count-in bar
+        for (const [off, dir] of pattern) out += `<i class="strum-mark" style="left:${(bar * ex.beatsPerBar + off) * PX_PER_BEAT}px">${dir === 'D' ? '↓' : '↑'}</i>`;
+      }
+      return out;
+    };
     const addBlocks = (fromTarget, fromBeat) => {
       $('[data-strip]').insertAdjacentHTML('beforeend', targets.slice(fromTarget).map((t) => `<div class="block${notes ? ' note' : ''}" data-t="${t.i}" style="left:${(t.time - t0) * pxPerSec}px;width:${t.beats * PX_PER_BEAT}px">${notes ? t.note : chordName(t.chord)}</div>`).join('')
-        + Array.from({ length: totalBeats() - fromBeat }, (_, b) => `<i class="tick" style="left:${(fromBeat + b) * PX_PER_BEAT}px"></i>`).join(''));
+        + Array.from({ length: totalBeats() - fromBeat }, (_, b) => `<i class="tick" style="left:${(fromBeat + b) * PX_PER_BEAT}px"></i>`).join('')
+        + strumMarks(fromBeat));
     };
     addBlocks(0, 0);
 
@@ -278,6 +299,7 @@ export const practicePlayView = {
 
     function stopAll() {
       scheduler.stop();
+      if (backing) backing.stop();
       cancelAnimationFrame(raf);
       unsubscribe();
       document.removeEventListener('visibilitychange', onHide);
@@ -300,6 +322,7 @@ export const practicePlayView = {
         score: s.score, stars: s.stars, accuracy: s.accuracy, split: s.split, perChord: s.perChord, bestStreak: s.bestStreak, nextBpm,
         durationS: Math.max(0, Math.round(ctx.currentTime - t0)),
         offsetsMs: results.map((r) => (r.offsetMs == null ? null : Math.round(r.offsetMs))), latencyMs, latencySource: settings.latencyMs != null ? settings.latencySource : 'estimate',
+        echoCancellation: !!mic.echoCancellation,
       });
       location.replace(`#/practice/${ex.id}/result${newBest ? '?best=1' : ''}`);
     }
@@ -344,7 +367,7 @@ export const practiceResultView = {
       </section>
       <section class="card stack"><h2>By ${isNotes(ex) ? 'note' : 'chord'}</h2><div class="per-chord">
         ${Object.entries(a.perChord).map(([c, v]) => `<strong>${label(c)}</strong><div class="progress"><span style="--value:${(v.hit / (v.hit + v.miss)) * 100}%"></span></div><span class="num">${v.hit} of ${v.hit + v.miss}</span>`).join('')}
-      </div><p class="xs muted">Timing allows for ${a.latencySource && a.latencySource !== 'estimate' ? 'a measured' : 'an estimated'} ${a.latencyMs} ms of audio delay on this device. <a href="#/settings/latency">Measure it</a></p></section>
+      </div>${a.echoCancellation ? '<p class="xs muted">Played without headphones: the microphone used echo cancellation, so the score may be less exact.</p>' : ''}<p class="xs muted">Timing allows for ${a.latencySource && a.latencySource !== 'estimate' ? 'a measured' : 'an estimated'} ${a.latencyMs} ms of audio delay on this device. <a href="#/settings/latency">Measure it</a></p></section>
       <div class="row"><button class="btn primary lg" type="button" data-again>${icon('play')}Play again</button><a class="btn" href="#${homeOf(ex)}">${ex.songId ? 'Back to the song' : 'All exercises'}</a></div>
       <div data-error></div></div>`;
     el.querySelector('[data-again]').addEventListener('click', () => startExercise(id, el.querySelector('[data-error]'), { back: returnTo && returnTo.id === id ? returnTo.path : undefined }));

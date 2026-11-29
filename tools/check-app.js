@@ -1,6 +1,6 @@
-// Browser check for the app (plan-M1.md acceptance 9, plan-M2.md acceptance 6, plan-M3.md acceptance 7, plan-M4.md acceptance 10, plan-M5.md acceptance 10). Chrome's fake microphone plays
+// Browser check for the app (plan-M1.md acceptance 9, plan-M2.md acceptance 6, plan-M3.md acceptance 7, plan-M4.md acceptance 10, plan-M5.md acceptance 10, plan-M6.md acceptance 8). Chrome's fake microphone plays
 // a plucked A2 every second. Checks the tuner, a full practice run, offline reload,
-// console errors and layout; screenshots go to replica/build-screens/M5/.
+// console errors and layout; screenshots go to replica/build-screens/M6/.
 // Needs playwright-core (npm i --no-save playwright-core) and Chrome (BROWSER=msedge for Edge).
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { pluck } from '../app/js/synth/pluck.js';
 import { noteToHz } from '../app/js/dsp/notes.js';
 import { ROOT } from './fixtures.js';
 
-const SHOTS = join(ROOT, 'replica', 'build-screens', 'M5');
+const SHOTS = join(ROOT, 'replica', 'build-screens', 'M6');
 mkdirSync(SHOTS, { recursive: true });
 
 // Fake mic audio: A2 plucked once a second for 12 s
@@ -354,7 +354,7 @@ try {
   await page.click('a.tool-row[href="#/chords"]');
   await page.waitForSelector('#c-diagram svg');
   check((await page.textContent('#c-name')) === 'C' && /C: x 3 2 0 1 0/.test(await page.getAttribute('#c-diagram svg', 'aria-label')), 'chords open on C major, open shape');
-  check(await page.locator('#c-root [role="radio"]').count() === 12 && await page.locator('#c-quality [role="radio"]').count() === 12, '12 roots and 12 chord types');
+  check(await page.locator('#c-root [role="radio"]').count() === 12 && await page.locator('#c-quality [role="radio"]').count() === 17, '12 roots and 17 chord types (204 chords)');
   await page.click('#c-root [data-value="F#"]');
   await page.click('#c-quality [data-value="m7"]');
   check((await page.textContent('#c-name')) === 'F#m7' && page.url().endsWith('#/chords/F%23/m7'), `F#m7 shown and in the address (${page.url().split('#')[1]})`);
@@ -701,7 +701,7 @@ try {
   // M5 songs
   await page.click('#tabs a[data-tab="songs"]');
   await page.waitForSelector('.song-row');
-  check(await page.locator('.song-row').count() === 12, 'songs: twelve public-domain songs listed');
+  check(await page.locator('.song-row').count() === 11, 'songs: eleven public-domain songs with melody listed');
   await page.fill('#sg-find', 'grace');
   check(await page.locator('.song-row').count() === 1, 'search "grace" finds one song');
   await page.fill('#sg-find', '');
@@ -732,39 +732,68 @@ try {
   check(/#\/songs\/amazing-grace$/.test(page.url()), 'Stop returns to the song');
 
 
-  // M5 learn and progress
+  // M6 chord path, finger guide, backing band, microphone mode
   await page.click('#tabs a[data-tab="learn"]');
-  await page.waitForSelector('.course-row');
-  check(await page.locator('.course-row').count() === 4 && /Tune your guitar/.test(await page.textContent('.next-step')), 'learn: four courses, next step is the first lesson');
-  await page.screenshot({ path: join(SHOTS, 'S_learn_phone_dark.png'), fullPage: true });
-  await noScroll('learn');
-  await page.click('.next-step a.btn');
-  await page.waitForSelector('#ls-mark');
-  check(await page.locator('.lesson a[href="#/tuner"]').count() === 1, 'read lesson links to the tuner');
-  await page.click('#ls-mark');
-  check((await page.textContent('#ls-state')) === 'Lesson done.' && await page.locator('#ls-mark').isHidden(), 'mark as done');
-  await page.click('#ls-next');
-  await page.waitForSelector('#ls-check');
-  check((await page.textContent('h1')) === 'E minor' && await page.locator('.lesson-chord svg.chord').count() === 1, 'chord lesson: E minor with its diagram');
-  await page.click('#ls-check');
-  await page.waitForFunction(() => document.getElementById('ls-feedback')?.classList.contains('miss'), null, { timeout: 8000 }).catch(() => {});
-  check(/strum again/.test(await page.textContent('#ls-feedback')) && !(await page.textContent('#ls-state')), `the A2 pluck does not pass the E minor check (${await page.textContent('#ls-feedback')})`);
-  await page.screenshot({ path: join(SHOTS, 'S_lesson_chord_phone_dark.png'), fullPage: true });
-  await noScroll('lesson');
-  await page.goto(`${base}#/learn/first-chords/em-am`, { waitUntil: 'networkidle' });
-  await page.click('#ls-practise');
-  await page.waitForSelector('[data-strip] .block', { timeout: 10000 });
-  check((await page.textContent('.play-head h1')) === 'Em, Am', 'change lesson opens an Em and Am run');
+  await page.waitForSelector('.stage-row');
+  check(await page.locator('.stage-row').count() === 37 && await page.locator('.stage-row.locked').count() === 36, 'learn: 37 stages, only the first open');
+  check(/E minor/.test(await page.textContent('.next-step')), 'next step: E minor');
+  await page.screenshot({ path: join(SHOTS, 'S_path_phone_dark.png'), fullPage: true });
+  await noScroll('path');
+  await page.goto(`${base}#/learn/am`, { waitUntil: 'networkidle' });
+  check(/Not open yet/.test(await page.textContent('#view')), 'stage 2 is locked until stage 1 is passed');
+  await page.goto(`${base}#/learn/em`, { waitUntil: 'networkidle' });
+  const f2 = await page.evaluate(() => getComputedStyle(document.querySelector('.lesson-chord .dot[data-f="2"]')).fill);
+  check(f2 === 'rgb(47, 191, 113)' && await page.locator('.finger-legend li').count() === 4, `finger guide: finger 2 in its own colour (${f2}), legend of four fingers`);
+  await page.screenshot({ path: join(SHOTS, 'S_stage_phone_dark.png'), fullPage: true });
+  await noScroll('stage');
+  await page.click('#sg-skip');
+  check(/Passed \(skipped\)/.test(await page.textContent('#sg-state')), 'skip passes the stage');
+  await page.click('#sg-state a');
+  await page.waitForFunction(() => document.querySelector('h1')?.textContent === 'A minor', null, { timeout: 5000 }).catch(() => {});
+  check((await page.textContent('h1')) === 'A minor' && /Am, Em/.test(await page.textContent('#view')), 'stage 2 opens: A minor, test chords Am and Em');
+  // Count the band's sounds while the test plays: buffer sources (strums, bass) and oscillators (melody)
+  await page.evaluate(() => {
+    window.__src = { buf: 0, osc: 0 };
+    const b = AudioBufferSourceNode.prototype.start, o = OscillatorNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { window.__src.buf++; return b.apply(this, a); };
+    OscillatorNode.prototype.start = function (...a) { window.__src.osc++; return o.apply(this, a); };
+    const gum = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    window.__gum = [];
+    navigator.mediaDevices.getUserMedia = (c) => { window.__gum.push(c.audio && c.audio.echoCancellation); return gum(c); };
+  });
+  await page.click('#sg-test');
+  await page.waitForSelector('[data-strip] .block', { timeout: 15000 });
+  await page.waitForTimeout(7000);
+  const src = await page.evaluate(() => window.__src);
+  check(/Am test: What Shall We Do with the Drunken Sailor\?/.test(await page.textContent('.play-head h1')), 'song test opens in the practice screen');
+  check(await page.getAttribute('#tabs a[data-tab="learn"]', 'aria-current') === 'page', 'a path test lights the Learn tab');
+  check(src.buf >= 16 && src.osc >= 10, `backing band plays: ${src.buf} strum and bass sounds, ${src.osc} melody notes in seven seconds`);
+  check(await page.locator('[data-strip] .strum-mark').count() > 10 && await page.locator('.play-chords.fingers').count() === 1 && await page.locator('.finger-legend').count() === 1, 'strum arrows on the track, coloured fingers and legend');
+  check((await page.textContent('[data-lyric]')).trim().length > 5, `current lyric shown (${await page.textContent('[data-lyric]')})`);
+  await page.screenshot({ path: join(SHOTS, 'S_song_test_play_phone_dark.png') });
+  await noScroll('song test');
   await page.click('[data-stop]');
-  await page.waitForSelector('#ls-practise', { timeout: 5000 }).catch(() => {});
-  check(/#\/learn\/first-chords\/em-am$/.test(page.url()), 'Stop returns to the lesson');
-  await page.goto(`${base}#/learn/first-chords`, { waitUntil: 'networkidle' });
-  check(await page.locator('.lesson-list .tool-row.done').count() === 1 && /1 of 7 done/.test(await page.textContent('#view')), 'course page: one lesson done of seven');
+  await page.waitForSelector('#sg-test', { timeout: 5000 }).catch(() => {});
+  check(/#\/learn\/am$/.test(page.url()), 'Stop returns to the stage');
+  // Without headphones the microphone opens with echo cancellation
+  await page.click('[data-headphones]');
+  check(JSON.parse(await page.evaluate(() => localStorage.getItem('ga_settings_v1'))).headphones === false && /cancels its own sound/.test(await page.textContent('[data-headphones-note]')), 'headphones switch off, with a note');
+  await page.click('#sg-test');
+  await page.waitForSelector('[data-strip] .block', { timeout: 15000 });
+  const gum = await page.evaluate(() => window.__gum);
+  check(gum[gum.length - 1] === true, `no headphones: microphone opened with echo cancellation (${gum.join(', ')})`);
+  await page.click('[data-stop]');
+  await page.waitForSelector('[data-headphones]', { timeout: 5000 }).catch(() => {});
+  await page.click('[data-headphones]');
+  await page.click('[data-part="melody"]');
+  check(JSON.parse(await page.evaluate(() => localStorage.getItem('ga_settings_v1'))).backing.melody === false, 'melody switched off and saved');
+  await page.click('[data-part="melody"]');
   await page.click('#tabs a[data-tab="progress"]');
   await page.waitForSelector('.stat-tiles');
-  check(/1\s*\/ 2\d|lessons done/.test(await page.textContent('.stat-tiles')) && await page.locator('#pg-best + .best-list li, .best-list li').count() >= 5, 'progress: totals, lessons and best lists');
+  check(/1\s*\/ 37/.test(await page.textContent('.stat-tiles')) && /Chord path/.test(await page.textContent('#view')), 'progress: one chord passed of 37, path by level');
   await page.screenshot({ path: join(SHOTS, 'S_progress_phone_dark.png'), fullPage: true });
   await noScroll('progress');
+
 
   // Offline reload
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -784,7 +813,7 @@ try {
   const desk = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
   desk.on('pageerror', (e) => errors.push(e.message));
   desk.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  for (const [hash, name] of [['#/tuner', 'S03_tuner'], ['#/metronome', 'S07_metronome'], ['#/chords/F%23/m7', 'S09_S10_chords'], ['#/chords/quiz', 'S11_quiz'], ['#/tools', 'S01_tools'], ['#/songs', 'S_songs'], ['#/learn', 'S_learn'], ['#/learn/first-chords/em', 'S_lesson'], ['#/songs/scarborough-fair', 'S_song_page'], ['#/tools/draw', 'S_draw'], ['#/tools/custom', 'S_custom'], ['#/progress', 'S_progress'], ['#/settings', 'S15_settings'], ['#/settings/latency', 'S16_latency'], ['#/practice', 'S12_practice_list']]) {
+  for (const [hash, name] of [['#/tuner', 'S03_tuner'], ['#/metronome', 'S07_metronome'], ['#/chords/F%23/m7', 'S09_S10_chords'], ['#/chords/quiz', 'S11_quiz'], ['#/tools', 'S01_tools'], ['#/songs', 'S_songs'], ['#/learn', 'S_learn'], ['#/learn/em', 'S_stage'], ['#/songs/greensleeves', 'S_song_page'], ['#/tools/draw', 'S_draw'], ['#/tools/custom', 'S_custom'], ['#/progress', 'S_progress'], ['#/settings', 'S15_settings'], ['#/settings/latency', 'S16_latency'], ['#/practice', 'S12_practice_list']]) {
     await desk.goto(`${base}${hash}`, { waitUntil: 'networkidle' });
     await desk.screenshot({ path: join(SHOTS, `${name}_desktop_light.png`) });
     check(!(await desk.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `no horizontal scroll: desktop ${name}`);

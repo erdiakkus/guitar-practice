@@ -12,7 +12,7 @@ const F = { name: 'F', frets: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1], b
 const Bm7 = { name: 'Bm7', frets: [-1, 2, 4, 2, 3, 2], fingers: [0, 1, 3, 1, 2, 1], barre: { fret: 2, from: 1, to: 5 }, baseFret: 2 };
 
 const count = (s, re) => (s.match(re) || []).length;
-const dotXs = (svg) => [...svg.matchAll(/<circle class="dot" cx="([\d.]+)"/g)].map((m) => Number(m[1]));
+const dotXs = (svg) => [...svg.matchAll(/<circle class="dot"[^>]*? cx="([\d.]+)"/g)].map((m) => Number(m[1]));
 
 test('open chord: one dot per fretted string, X for muted, O for open, nut drawn', () => {
   const svg = renderChord(C);

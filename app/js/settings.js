@@ -27,6 +27,8 @@ export function normaliseSettings(doc, def) {
     tuner: { ...def.tuner, ...(doc.tuner || {}) },
     theme: ['system', 'light', 'dark'].includes(doc.theme) ? doc.theme : 'system',
     chordView: doc.chordView === 'fretboard' ? 'fretboard' : 'diagram',
+    headphones: doc.headphones !== false,
+    backing: Object.fromEntries(['guitar', 'melody', 'bass'].map((k) => [k, !(doc.backing && doc.backing[k] === false)])),
     customTunings: kept,
   };
 }

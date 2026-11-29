@@ -1,13 +1,15 @@
 // Songs: public-domain songs with our own arrangements. List with search and level; song page
 // with the chords, a lyric sheet with chords above the words, and play along (a scored run).
 import { SONGS, songById, songSheet } from '../data/song-exercises.js';
-import { OPEN_VOICINGS } from '../data/voicings.js';
+import { voicingsFor } from '../data/voicings.js';
 import { chordName } from '../music/theory.js';
 import { renderChord } from '../ui/chord-diagram.js';
 import { radioGroup, bindRadio } from '../ui/radio.js';
 import { cover } from '../ui/cover.js';
 import { icon } from '../ui/icons.js';
 import { startExercise } from './practice.js';
+import { backingControls, bindBackingControls } from './backing-controls.js';
+import { fingerLegend } from '../ui/chord-diagram.js';
 import { store } from '../store.js';
 
 const LEVELS = { 1: 'Easy', 2: 'Medium', 3: 'Harder' };
@@ -60,7 +62,7 @@ export const songView = {
       <header class="topbar"><a class="btn icon ghost" href="#/songs" aria-label="Back">${icon('back')}</a><h1>${esc(song.title)}</h1></header>
       <div class="song-head">${cover(song.id, { size: 88 })}<div class="stack" style="gap:var(--sp-1)"><span class="small muted">${esc(song.credit)}</span>
         <span class="small">${song.meter}/4, ${LEVELS[song.level].toLowerCase()}</span><span class="badge pd">Public domain</span></div></div>
-      <div class="chord-pair many song-chords">${sheet.chords.map((c) => `<div class="chord-card">${renderChord({ ...OPEN_VOICINGS.find((v) => v.chord === c), name: chordName(c) }, { mirror })}</div>`).join('')}</div>
+      <div class="chord-pair many song-chords fingers">${sheet.chords.map((c) => `<div class="chord-card">${renderChord({ ...voicingsFor(c)[0], name: chordName(c) }, { mirror })}</div>`).join('')}</div>${fingerLegend()}
       <section class="card stack" aria-label="Play along">
         <div class="row" style="justify-content:space-between">
           <div class="stepper" role="group" aria-label="Tempo">
@@ -70,7 +72,8 @@ export const songView = {
           </div>
           <button class="btn primary lg" type="button" id="so-play">${icon('play')}Play along</button>
         </div>
-        <p class="xs muted">Strum once on each chord as it reaches the line; the app listens and scores each one.${b ? ` Best: ${b.score} points at ${b.bpm} BPM.` : ''}</p>
+        <p class="xs muted">The band plays the guitar part, bass and melody; play the guitar part along. Each chord is scored as it reaches the line.${b ? ` Best: ${b.score} points at ${b.bpm} BPM.` : ''}</p>
+        ${backingControls()}
         <div id="so-error"></div>
       </section>
       <article class="lyric-sheet" aria-label="Lyrics and chords">
@@ -83,6 +86,7 @@ export const songView = {
       $('#so-bpm').textContent = v;
       const d = store.load('ga_practice_v1'); d.lastBpm[exId] = v; store.save('ga_practice_v1', d);
     }));
+    bindBackingControls(el);
     $('#so-play').addEventListener('click', () => startExercise(exId, $('#so-error')));
     return null;
   },

@@ -5,7 +5,7 @@ import { playVoicing, stopVoicing } from '../audio/chord-sound.js';
 import { ROOTS, QUALITIES, QUALITY_ORDER, chordName, chordLongName, parseChordName, parseChordId, STANDARD_TUNING } from '../music/theory.js';
 import { chordOnFretboard } from '../ui/fretboard.js';
 import { voicingsFor } from '../data/voicings.js';
-import { renderChord } from '../ui/chord-diagram.js';
+import { renderChord, fingerLegend } from '../ui/chord-diagram.js';
 import { radioGroup, bindRadio, setRadio } from '../ui/radio.js';
 import { icon } from '../ui/icons.js';
 import { store } from '../store.js';
@@ -41,7 +41,7 @@ export const chordsView = {
         </section>
         <section class="card stack chord-detail" aria-labelledby="c-name">
           <div class="chord-title"><h2 id="c-name"></h2><span class="small muted" id="c-long"></span></div>
-          <div class="chord-big" id="c-diagram"></div>
+          <div class="chord-big fingers" id="c-diagram"></div>${fingerLegend()}
           <p class="small muted num" id="c-pos"></p>
           <div class="pager">
             <button class="btn icon" type="button" id="c-prev" aria-label="Previous voicing">${icon('back')}</button>

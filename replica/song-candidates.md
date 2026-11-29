@@ -7,12 +7,15 @@ Copyright terms (as of 2026):
 - **US:** works published in 1930 or earlier are free.
 - **Australia:** author died before 1955, or an anonymous work first published before 1955: free; otherwise life + 70, or 70 years from publication for anonymous works.
 - Chord progressions cannot be owned; melodies, words, arrangements and recordings can.
+- **The tune must be old too.** The app plays each song's melody, so the version of the tune everyone knows must also be free, not only the words.
 
 General information, not legal advice.
 
-## Already in the app (12)
+## In the app, with melody and backing (11)
 
-Amazing Grace, When the Saints Go Marching In, What Shall We Do with the Drunken Sailor?, Down in the Valley, Red River Valley, Twinkle Twinkle Little Star, Oh! Susanna, Home on the Range, Auld Lang Syne, Silent Night, Scarborough Fair (traditional verses only), Greensleeves.
+Are You Sleeping (Brother John), What Shall We Do with the Drunken Sailor?, Skip to My Lou, Oh My Darling Clementine, When the Saints Go Marching In, Oh! Susanna, Twinkle Twinkle Little Star, Amazing Grace, Silent Night, Auld Lang Syne, Greensleeves.
+
+Taken out when the melody was added: Scarborough Fair (the tune everyone knows was collected in 1947 and first published in 1960, so it may still be protected); Down in the Valley, Red River Valley and Home on the Range (free, but their melodies need checking against an old printed source before they go back in).
 
 ## Free in the UK, US and Australia: candidates
 
@@ -56,7 +59,6 @@ Amazing Grace, When the Saints Go Marching In, What Shall We Do with the Drunken
 | John Henry | Traditional | |
 | Buffalo Gals | 1844 | |
 | Happy Birthday to You | Mildred and Patty Hill (died 1916, 1946) | Free in the UK and Australia since 2017; US since a 2016 court ruling |
-| House of the Rising Sun | Traditional | Old folk words only: not The Animals' 1964 words or arrangement |
 
 ### Australia
 
@@ -76,6 +78,8 @@ Amazing Grace, When the Saints Go Marching In, What Shall We Do with the Drunken
 
 | Song | Why |
 | --- | --- |
+| House of the Rising Sun | The old words are free, but the tune everyone knows comes from a 1937 recording, so it is not safe |
+| Scarborough Fair (the well-known tune) | Collected in 1947, first published in 1960 |
 | Kookaburra Sits in the Old Gum Tree | Marion Sinclair (died 1988); rights held by Larrikin Music, enforced in court in 2011 |
 | Wild Mountain Thyme | Francis McPeake's 1957 version is claimed as copyright; its source, Robert Tannahill's "The Braes of Balquhither" (published 1822), is free and could be used instead |
 | You Are My Sunshine | 1939 to 1940, still protected |

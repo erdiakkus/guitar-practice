@@ -15,6 +15,8 @@ export const DEFAULTS = {
     noiseGate: 0.5,
     tuner: { instrumentId: 'guitar6', tuningId: 'standard', mode: 'auto' },
     customTunings: [],
+    headphones: true,
+    backing: { guitar: true, melody: true, bass: true },
   },
   ga_practice_v1: { v: 1, attempts: [], best: {}, lastBpm: {}, loop: false, section: {}, adaptive: false, custom: { chords: ['G:maj', 'C:maj'], beatsPerChord: 4 } },
   ga_metronome_v1: {
@@ -29,7 +31,7 @@ export const DEFAULTS = {
     training: { playBars: 0, muteBars: 0, rampBpm: 0, rampEveryBars: 4, maxBpm: 300, stopAfterBars: 0 },
   },
   ga_quiz_v1: { v: 1, bestStreak: { shape: 0, ear: 0, play: 0, memory: 0, draw: 0 }, chordSet: 'open-major-minor', mode: 'shape', timer: false, playSet: 'open-major-minor' },
-  ga_learn_v1: { v: 1, done: {} },
+  ga_path_v1: { v: 1, passed: {} },
 };
 
 export const KEYS = Object.keys(DEFAULTS);
@@ -38,7 +40,7 @@ const MAX_ATTEMPTS = 500;
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 // Forward migrations per key: { [fromVersion]: (doc) => doc at fromVersion + 1 }
-const MIGRATIONS = { ga_settings_v1: {}, ga_practice_v1: {}, ga_metronome_v1: {}, ga_quiz_v1: {}, ga_learn_v1: {} };
+const MIGRATIONS = { ga_settings_v1: {}, ga_practice_v1: {}, ga_metronome_v1: {}, ga_quiz_v1: {}, ga_path_v1: {} };
 
 // Rules applied after every load, so a stored document can never break them.
 const NORMALISE = { ga_metronome_v1: normaliseMetronome, ga_settings_v1: normaliseSettings };

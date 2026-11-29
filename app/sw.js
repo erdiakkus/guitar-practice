@@ -1,7 +1,7 @@
 // Service worker: precaches the app so it works offline.
 // Release rule: bump VERSION and list every new file in ASSETS (a test enforces the list).
 // On localhost it fetches network-first so development never serves stale files.
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 const CACHE = `guitar-${VERSION}`;
 const ASSETS = [
   './',
@@ -15,6 +15,7 @@ const ASSETS = [
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
+  'js/audio/backing.js',
   'js/audio/capture-worklet.js',
   'js/audio/chord-sound.js',
   'js/audio/click.js',
@@ -25,7 +26,7 @@ const ASSETS = [
   'js/audio/wav.js',
   'js/calibrate/latency.js',
   'js/data/exercises.js',
-  'js/data/learn.js',
+  'js/data/path.js',
   'js/data/song-exercises.js',
   'js/data/songs.js',
   'js/data/tunings.js',
@@ -42,6 +43,7 @@ const ASSETS = [
   'js/music/songsheet.js',
   'js/music/theory.js',
   'js/practice/notes.js',
+  'js/path-progress.js',
   'js/progress.js',
   'js/practice/score.js',
   'js/quiz/quiz.js',
@@ -61,10 +63,11 @@ const ASSETS = [
   'js/ui/router.js',
   'js/ui/theme.js',
   'js/ui/toast.js',
+  'js/views/backing-controls.js',
   'js/views/chords.js',
   'js/views/custom.js',
   'js/views/draw-chord.js',
-  'js/views/learn.js',
+  'js/views/path.js',
   'js/views/metronome.js',
   'js/views/play-chord.js',
   'js/views/practice.js',

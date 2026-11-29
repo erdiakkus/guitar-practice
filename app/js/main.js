@@ -15,7 +15,7 @@ import { playChordView } from './views/play-chord.js';
 import { drawChordView } from './views/draw-chord.js';
 import { customView } from './views/custom.js';
 import { songsView, songView } from './views/songs.js';
-import { learnView, courseView, lessonView } from './views/learn.js';
+import { pathView, stageView } from './views/path.js';
 import './data/song-exercises.js'; // registers song play-along runs
 
 applyTheme(store.load('ga_settings_v1').theme);
@@ -32,6 +32,7 @@ const TAB_OF = { metronome: 'tools', chords: 'tools', practice: 'tools', setting
 const tabFor = (path) => {
   const first = path.split('/')[1];
   if (first === 'practice' && /^\/practice\/song~/.test(path)) return 'songs';
+  if (first === 'practice' && /^\/practice\/path~/.test(path)) return 'learn';
   return TAB_OF[first] || first;
 };
 const tabs = document.getElementById('tabs');
@@ -45,9 +46,8 @@ route('/tools/draw', drawChordView);
 route('/tools/custom', customView);
 route('/songs', songsView);
 route('/songs/:id', songView);
-route('/learn', learnView);
-route('/learn/:course', courseView);
-route('/learn/:course/:lesson', lessonView);
+route('/learn', pathView);
+route('/learn/:stage', stageView);
 route('/metronome', metronomeView);
 route('/chords', chordsView);
 route('/chords/quiz', quizView);

@@ -8,6 +8,25 @@
 | M3 should-haves | 2026-11-28 | done locally; every should-have; parity 90.3 | details below |
 | M4 could-haves | 2026-11-28 | done locally; every could-have; parity 98.3; real-guitar and iPhone test next (user) | details below |
 | M5 missing sections | 2026-11-29 | done locally; songs, learn, tools, progress, own look; parity 97.1 with songs and lessons now counted | details below |
+| M6 chord path, backing, finger guide | 2026-11-29 | done; pushed to GitHub with M2 to M5 | details below |
+
+## M6, 2026-11-29
+
+Plan: `plan-M6.md`, from the user: every chord in the app, a staged path in the usual learning order with a song test after each chord, songs with backing music to play along with, and a finger guide while playing. Decisions: echo cancellation when no headphones are used; backing = guitar part + melody; the next stage opens at one star, with a skip. Acceptance 1 to 8 met.
+
+Done:
+- Chords: add9, 7sus4, dim7, m7b5 and m6 added (open shapes and movable templates): 17 types x 12 roots = 204 chords, every voicing note-checked; the search knows their names (°7, ø, m7-5 and so on).
+- Songs with melody: each lyric line carries its melody (`~` lines, `@n` repeats, pickups); a test checks every line's melody fills exactly its chords' beats and that most downbeats land on chord tones (the few misses are passing sevenths in the standard harmony). `arrange()` transposes a song and swaps or replaces chords, with a guard on what is replaced. Eleven songs with melody; Scarborough Fair left (well-known tune collected 1947, published 1960), Down in the Valley, Red River Valley and Home on the Range left until their melodies are checked against old sources.
+- Backing band (`audio/backing.js`): the guitar part (down-up pattern in 4/4, bass then two strums in 3/4, a strum on every chord change), the bass (root and fifth) and the melody on a soft triangle tone, scheduled on the audio clock with the practice run through switchable gains; Stop silences what is already scheduled. The click only counts in when a song plays.
+- Microphone: without headphones the microphone opens with echo cancellation (the session reopens it when the mode changes); the result says so.
+- Finger guide: diagrams carry the finger number on each dot; on the play screen, the stage page, the song page and the library each finger has its own colour, with a legend; the track shows the strum pattern as arrows.
+- Chord path (Learn tab): 37 stages in six levels (open chords, sevenths, F, first barre chords, colour chords, more types); each stage is learn the chord (diagram, sound, microphone check), practise the change from the chord before, and a song test arranged for that stage. A test checks that every stage's song uses only chords learned so far and contains the new one. The next stage opens at one star or a skip (`ga_path_v1`). The four M5 courses were replaced by the path; Progress shows the path by level.
+- Service worker 0.6.0.
+- Tests: 78 unit tests. `npm run check:app`: 266 checks pass, including the path's locking, the finger colours, the band actually playing during a test (20 strum and bass sounds and 17 melody notes in seven seconds), echo cancellation requested when headphones are off, and every screen at 390 and 1440 px.
+
+Found and fixed: in 3/4 the change strum also hit the downbeat that belongs to the bass; the new legend pushed Play below the tab bar on a phone (diagram made smaller); a path test lit the Tools tab. Checks that were wrong rather than the app: the type count was still 12; one check read a page before its navigation finished; four seconds of a song is mostly count-in.
+
+Not tested: how the band sounds, the echo cancellation with a real speaker and guitar, and the chord check on chords beyond the nine it was tuned on; all wait for the user's real test.
 
 ## M5, 2026-11-29
 

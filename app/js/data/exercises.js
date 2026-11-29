@@ -1,3 +1,5 @@
+import { parseChordId, chordName } from '../music/theory.js';
+
 // Practice exercises (our own). candidates: chords the verifier compares against, the
 // exercise's chords plus the ones most easily confused with them.
 export const EXERCISES = [
@@ -93,9 +95,15 @@ const NEIGHBOURS = {
   'C:maj': ['A:m', 'E:m'], 'G:maj': ['E:m', 'D:maj'], 'D:maj': ['D:m', 'A:maj'], 'A:maj': ['A:m', 'D:maj'],
   'E:maj': ['E:m', 'A:maj'], 'A:m': ['C:maj', 'A:maj'], 'E:m': ['G:maj', 'E:maj'], 'D:m': ['D:maj', 'F:maj'], 'F:maj': ['D:m', 'A:m'],
 };
-export const candidatesFor = (chords) => [...new Set(chords.flatMap((c) => [c, ...(NEIGHBOURS[c] || [])]))];
+/** A chord's likely confusions: the table above, or else the major or minor chord on its root. */
+const neighboursOf = (c) => {
+  if (NEIGHBOURS[c]) return NEIGHBOURS[c];
+  const { root } = parseChordId(c);
+  return [`${root}:maj`, `${root}:m`].filter((x) => x !== c);
+};
+export const candidatesFor = (chords) => [...new Set(chords.flatMap((c) => [c, ...neighboursOf(c)]))];
 
-const chordLabel = (id) => { const [r, q] = id.split(':'); return r + ({ maj: '', m: 'm' }[q] ?? q); };
+const isChord = (id) => { try { parseChordId(id); return /^[A-G][#b]?:/.test(id); } catch { return false; } };
 
 /**
  * A run of chosen chords (custom practice, lessons): id 'mix~G:maj~C:maj~4' (chords, beats per
@@ -104,7 +112,7 @@ const chordLabel = (id) => { const [r, q] = id.split(':'); return r + ({ maj: ''
 export function mixExercise(chords, beatsPerChord = 4) {
   return {
     id: `mix~${chords.join('~')}~${beatsPerChord}`,
-    name: chords.map(chordLabel).join(', '),
+    name: chords.map(chordName).join(', '),
     description: 'Your own chord change practice.',
     chords,
     candidates: candidatesFor(chords),
@@ -117,17 +125,21 @@ export function mixExercise(chords, beatsPerChord = 4) {
   };
 }
 
-/** Play along with a song: its chord sequence as a practice run, id 'song~<song id>'. */
-export function songExercise(song, parsed) {
+/**
+ * Play along with a song (arranged or as written): its chord sequence as a practice run with a
+ * melody for the backing band. id 'song~<song id>' or 'path~<stage id>'.
+ */
+export function songExercise(song, arranged, { id = `song~${song.id}`, name = song.title } = {}) {
   return {
-    id: `song~${song.id}`,
+    id,
     type: 'sequence',
-    name: song.title,
+    name,
     description: song.credit,
     songId: song.id,
-    sequence: parsed.sequence,
-    chords: parsed.chords,
-    candidates: candidatesFor(parsed.chords),
+    sequence: arranged.sequence,
+    chords: arranged.chords,
+    melody: arranged.melody,
+    candidates: candidatesFor(arranged.chords),
     beatsPerBar: song.meter,
     defaultBpm: song.bpm,
     minBpm: 40,
@@ -145,7 +157,7 @@ export function exerciseById(id) {
   const mix = /^mix~(.+)~(2|4|8)$/.exec(id || '');
   if (mix) {
     const chords = mix[1].split('~');
-    if (chords.length >= 2 && chords.length <= 4 && chords.every((c) => CHECKED_CHORDS.includes(c))) return mixExercise(chords, Number(mix[2]));
+    if (chords.length >= 2 && chords.length <= 4 && chords.every(isChord)) return mixExercise(chords, Number(mix[2]));
     return null;
   }
   for (const fn of resolvers) { const ex = fn(id); if (ex) return ex; }

@@ -10,10 +10,10 @@ Five tabs: Tune, Songs, Learn, Tools and Progress.
 
 - **Tuner:** pluck a string; it finds the string (or tunes the one you pick in manual mode), shows how far sharp or flat it is, and marks it once it holds in tune. Guitar (6, 7 and 12 strings), bass (4 and 5 strings) and ukulele, with their usual tunings, plus your own guitar tunings; a chromatic mode for any note; reference tones to tune by ear without the microphone.
 - **Metronome:** 20 to 300 BPM by slider, buttons, typing or tapping; time signatures from 2/4 to 12/8; accented, normal or muted beats; subdivisions and swing; four sounds; count-in, silent bars, a tempo ramp and stop after a number of bars.
-- **Chords:** any of 12 roots and 12 chord types, found by tapping or by typing a name such as F#m7; diagrams or a fretboard view of open and barre shapes; strummed or arpeggiated sound; a quiz by shape or by ear, with an optional timer.
+- **Chords:** any of 12 roots and 17 chord types (204 chords), found by tapping or by typing a name such as F#m7; diagrams or a fretboard view of open and barre shapes; strummed or arpeggiated sound; a quiz by shape or by ear, with an optional timer.
 - **Practice:** four chord-change exercises and two scale exercises against a click and a moving strip; each change or note is graded on time, early, late, wrong or missed, with a streak multiplier, then scored. Loop a whole exercise or one change; adaptive tempo; recent attempts are kept.
-- **Songs:** twelve songs free of copyright (traditional, or from before 1900) with our own chord arrangements: a chord sheet and a play-along scored from the microphone.
-- **Learn:** four short courses: first chords, three-chord songs, A D and E, minor chords and F.
+- **Songs:** eleven songs free of copyright (traditional, or from before 1900) with our own chord arrangements: a chord sheet, and a play-along with a backing band (guitar part, bass and melody) scored from the microphone.
+- **Learn:** a chord path of 37 stages in the usual learning order; each chord ends with a song test that unlocks the next one. A finger guide shows which finger goes where while you play.
 - **Tools:** also Play the chord, Play chords from memory, Draw the chord and Custom practice.
 - **Progress:** practice time, best scores, streaks and course progress.
 - **Settings:** left-handed view, light or dark theme, reference pitch, noise gate, audio delay measurement, and a backup file of everything.

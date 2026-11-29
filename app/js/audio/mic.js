@@ -14,7 +14,9 @@ let workletLoaded = null;
  * { sampleRate, settings, onBlock(cb) -> unsubscribe, stop() }.
  * cb receives { frame, samples: Float32Array }.
  */
-export async function openMic({ deviceId } = {}) {
+// echoCancellation: on only for play-along with the backing on the speakers (no headphones):
+// it removes the app's own sound from the microphone, at some cost to the guitar's tone.
+export async function openMic({ deviceId, echoCancellation = false } = {}) {
   if (!window.isSecureContext) throw new MicError('insecure');
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new MicError('unsupported');
   const ctx = getAudio();
@@ -23,7 +25,7 @@ export async function openMic({ deviceId } = {}) {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         deviceId: deviceId ? { exact: deviceId } : undefined,
-        echoCancellation: false,
+        echoCancellation,
         noiseSuppression: false,
         autoGainControl: false,
         channelCount: 1,
@@ -48,6 +50,7 @@ export async function openMic({ deviceId } = {}) {
 
   return {
     sampleRate: ctx.sampleRate,
+    echoCancellation,
     settings: track.getSettings(),
     onBlock(cb) { listeners.add(cb); return () => listeners.delete(cb); },
     stop() {
