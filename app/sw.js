@@ -1,7 +1,7 @@
 // Service worker: precaches the app so it works offline.
 // Release rule: bump VERSION and list every new file in ASSETS (a test enforces the list).
 // On localhost it fetches network-first so development never serves stale files.
-const VERSION = '0.6.0';
+const VERSION = '0.6.1';
 const CACHE = `guitar-${VERSION}`;
 const ASSETS = [
   './',
@@ -51,6 +51,7 @@ const ASSETS = [
   'js/store.js',
   'js/synth/pluck.js',
   'js/tools/draw.js',
+  'js/tuner/string-gate.js',
   'js/tuner/tuner.js',
   'js/ui/chord-diagram.js',
   'js/ui/cover.js',

@@ -6,6 +6,8 @@ import { getAudio } from '../audio/context.js';
 import { hzToNote, noteToHz } from '../dsp/notes.js';
 import { pluck } from '../synth/pluck.js';
 import { Tuner, Chromatic, instrumentPitch, PITCH_WINDOW } from '../tuner/tuner.js';
+import { StringGate, harmonicity, rmsOf } from '../tuner/string-gate.js';
+import { magnitudes } from '../dsp/fft.js';
 import { gateRms } from '../settings.js';
 import { renderMeter, setMeter } from '../ui/meter.js';
 import { renderHeadstock, updateHeadstock } from '../ui/headstock.js';
@@ -297,6 +299,9 @@ export const tunerView = {
         $('#t-tone').addEventListener('click', () => playTone(notes[target], settings.a4Hz));
       }
 
+      // A sound the gate turned away gets a word, so silence on the meter is not a mystery.
+      const ignoredHint = (r) => (r.gate === 'held' || r.gate === 'pure-tone' ? 'That does not sound like a plucked string: ignored.' : '');
+
       const renderChromatic = (r) => {
         const live = r.state !== 'idle';
         setMeter(meter, live ? r.cents : null);
@@ -304,7 +309,7 @@ export const tunerView = {
         const noteEl = $('#t-note');
         noteEl.classList.toggle('idle', !live);
         noteEl.classList.toggle('ok', r.state === 'in-tune');
-        if (!live) { $('#t-hint').textContent = idleHint(); return; }
+        if (!live) { $('#t-hint').textContent = ignoredHint(r) || idleHint(); return; }
         const c = Math.round(r.cents);
         noteEl.textContent = r.name; $('#t-oct').textContent = r.octave;
         $('#t-detail').textContent = `${c === 0 ? 'in tune' : `${c > 0 ? '+' : '−'}${Math.abs(c)} cents`}, ${r.hz.toFixed(1)} Hz`;
@@ -332,7 +337,7 @@ export const tunerView = {
               : c === 0 ? 'In tune. Let it ring.' : c < 0 ? 'Too low: tighten slowly.' : 'Too high: loosen slowly.';
         } else {
           noteEl.classList.add('idle'); noteEl.classList.remove('ok');
-          $('#t-hint').textContent = idleHint();
+          $('#t-hint').textContent = ignoredHint(r) || idleHint();
         }
         paintHead(r);
         r.tuned.forEach((t, s) => {
@@ -341,12 +346,19 @@ export const tunerView = {
         lastTuned = r.tuned.slice();
       };
 
+      // Only plucked strings are read: an attack that keeps fading, with overtones (string-gate.js).
+      const gate = new StringGate(minRms);
       const unsubscribe = mic.onBlock(({ samples }) => {
         const k = Math.min(samples.length, WINDOW);
         win.copyWithin(0, k);
         win.set(samples.subarray(samples.length - k), WINDOW - k);
+        const now = performance.now();
+        gate.block(rmsOf(samples), now);
         if (++blocks % 2) return;
-        latest = tuner.update(instrumentPitch(win, sr, pitchCfg, minRms), performance.now());
+        let pitch = instrumentPitch(win, sr, pitchCfg, minRms);
+        if (pitch && !gate.accepts(harmonicity(magnitudes(win, 8192), sr, pitch.hz), now)) pitch = null;
+        latest = tuner.update(pitch, now);
+        latest.gate = gate.reason;
         if (!raf) raf = requestAnimationFrame(render);
       });
 

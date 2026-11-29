@@ -9,6 +9,20 @@
 | M4 could-haves | 2026-11-28 | done locally; every could-have; parity 98.3; real-guitar and iPhone test next (user) | details below |
 | M5 missing sections | 2026-11-29 | done locally; songs, learn, tools, progress, own look; parity 97.1 with songs and lessons now counted | details below |
 | M6 chord path, backing, finger guide | 2026-11-29 | done; pushed to GitHub with M2 to M5 | details below |
+| Tuner string gate | 2026-11-29 | done; the tuner reads plucked strings only | details below |
+
+## Tuner string gate, 2026-11-29
+
+From the user: the tuner reacted to sounds that are not a guitar, where GuitarTuna reads only the guitar while tuning. The tuner now reads a sound only when it behaves like a plucked string (`tuner/string-gate.js`), in every mode including chromatic:
+
+- Attack: the level jumps sharply over the last few blocks and well above the room's noise floor. The floor learns the room between notes only, so a long ringing note cannot raise it; the noise-gate setting stays as the lowest threshold.
+- Peak then fade: a string peaks at once. A sound still getting 5 % louder 120 ms after its start is a swell (a voice, a blown or bowed note) and is dropped. After 0.7 s, a sound whose level is not falling against a stretch about 0.4 s earlier is a held note (a hum, a whistle, a held beep) and is dropped until the next pluck. Nothing is read in the first 120 ms, so a swell never shows.
+- Overtones: a string rings with harmonics; a whistle or a sine beep is nearly one pure tone and is dropped.
+- Near a string: in automatic mode a pitch more than 450 cents from every string is ignored; in manual mode, more than an octave from the chosen string.
+
+When a sound is turned away the hint says so. Measured on generated sounds: plucks on all six strings (including one 300 cents flat, and a string that sustains at only 1.5 dB a second) are read from 0.18 s to the end of the note; a whistle, a pure tone on A2, a 1 kHz beep, fan noise and a swelling hum are never read; a steady hum that starts suddenly on A2 shows for about half a second and is then dropped. Found on the way: the noise floor crept up during a long note and ended it early (now frozen while a note rings). 83 unit tests; `npm run check:app` 266 checks pass, every tuner reading going through the gate. Service worker 0.6.1.
+
+Not tested: a real guitar and room. If a real string drops out early, the first values to look at are `flatRatio` and `riseRatio` in `GATE`.
 
 ## M6, 2026-11-29
 

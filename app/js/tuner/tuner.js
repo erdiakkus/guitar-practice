@@ -10,6 +10,10 @@ export const IDLE_MS = 600;      // no pitch for this long returns to idle
 const SWITCH_CENTS = 60;         // another string must be this much closer to take over
 const KEEP_CENTS = 250;          // beyond this the current string is dropped
 const SMOOTH = 5;                // median of the last readings
+// Pitches this far from every string (auto) or from the chosen string (manual) are not a string
+// being tuned (a voice, a beep, another instrument) and are ignored.
+export const NEAR_AUTO_CENTS = 450;
+export const NEAR_MANUAL_CENTS = 1200;
 
 export class Tuner {
   /** notes: tuning low to high, e.g. ['E2','A2','D3','G3','B3','E4']; target: string index (manual) or null (auto) */
@@ -39,6 +43,10 @@ export class Tuner {
       if (now - this.lastPitchAt > IDLE_MS) { this.recent = []; this.inTuneSince = null; }
       return this.#out(now - this.lastPitchAt > IDLE_MS ? 'idle' : 'live', null);
     }
+    const far = this.target != null
+      ? Math.abs(centsBetween(pitch.hz, this.hz[this.target])) > NEAR_MANUAL_CENTS
+      : Math.min(...this.hz.map((h) => Math.abs(centsBetween(pitch.hz, h)))) > NEAR_AUTO_CENTS;
+    if (far) return this.update(null, now);
     this.lastPitchAt = now;
     this.recent.push(pitch.hz);
     if (this.recent.length > SMOOTH) this.recent.shift();
