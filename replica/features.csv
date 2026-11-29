@@ -45,12 +45,18 @@ Streak and multiplier in practice,practice,could,yes,yes,S13; source 8 up to 5x;
 Adaptive tempo that rises as accuracy improves,practice,could,yes,yes,S12; source 9 automatic tempo increase; M4: +5 BPM at 90 % or more; -5 under 60 %
 Dark theme,settings,could,no,yes,S15; not evidenced; M4: System / Light / Dark setting
 Single-note and scale exercises,practice,could,yes,yes,source 2 scales and arpeggios; second exercise type after chords; M4: E minor pentatonic and C major scale; notes judged by pitch
-Song catalogue with chords tabs and lyrics,songs,could,yes,skip,"licensed content (20,000+ songs); not a feature"
+Song catalogue with chords tabs and lyrics,songs,could,yes,partial,"licensed content (20,000+ songs); not a feature; M5: 12 public-domain songs with own arrangements and chord sheets; the licensed catalogue is not cloned"
 Licensed songs with interactive tabs,songs,could,yes,skip,licensed content
 Video lessons and tutorials,lessons,could,yes,skip,their content; our exercises are written fresh
-Structured learning path with thousands of lessons,lessons,could,yes,skip,their content and curriculum
+Structured learning path with thousands of lessons,lessons,could,yes,partial,"their content and curriculum; M5: four own text courses (26 lessons) with chord checks, practice and songs; their videos and curriculum are not cloned"
 Song requests and weekly new songs,songs,could,yes,skip,depends on the licensed catalogue
-Mic-following auto-scrolling song sheets,songs,could,yes,skip,tied to licensed song sheets (source 11)
+Mic-following auto-scrolling song sheets,songs,could,yes,partial,"tied to licensed song sheets (source 11); M5: play-along shows the current and next lyric line, scored from the mic"
 Accounts sign-in and cloud sync,platform,could,yes,skip,personal use; device storage only
 Subscriptions paywall and tiers,platform,could,yes,skip,personal use; nothing is sold
 Leaderboards and certificates,practice,could,yes,skip,their network and users; no value for one user
+Tools hub listing every tool by group,platform,should,yes,yes,S01 (user screenshot); M5
+Play the chord: shown chord checked from the mic,practice,should,yes,yes,user screenshot Tools list; M5; depends on the chord check (M0 step 8)
+"Play chords from memory: name only, checked from the mic",practice,should,yes,yes,user screenshot Tools list; M5; depends on the chord check (M0 step 8)
+Draw the chord: build the shape on an empty diagram,chords,should,yes,yes,user screenshot Tools list; M5; any correct shape accepted
+Custom practice: choose the chords,practice,should,yes,yes,user screenshot Tools list; M5; 2 to 4 chords; beats per chord; tempo
+Progress page in place of a profile,settings,could,yes,yes,user screenshot tab bar; M5; no account

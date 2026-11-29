@@ -7,6 +7,27 @@
 | M2 must-haves | 2026-11-28 | done locally; 16 of 17 must-haves (the practice chord check waits for M0 step 8) | details below |
 | M3 should-haves | 2026-11-28 | done locally; every should-have; parity 90.3 | details below |
 | M4 could-haves | 2026-11-28 | done locally; every could-have; parity 98.3; real-guitar and iPhone test next (user) | details below |
+| M5 missing sections | 2026-11-29 | done locally; songs, learn, tools, progress, own look; parity 97.1 with songs and lessons now counted | details below |
+
+## M5, 2026-11-29
+
+Plan: `plan-M5.md`, from the user's own GuitarTuna screenshots (saved in `replica/screens/*_user_guitartuna.png`) and the user's decision: every missing section, songs that need no licence only, and a more polished look in our own style. Acceptance 1 to 10 met.
+
+Done:
+- Shell: five tabs (Tune, Songs, Learn, Tools, Progress); metronome, chords and practice under Tools with their addresses unchanged; song runs light Songs.
+- Tools hub: eleven tools in four groups; links open the tuning list, chromatic mode and ear training directly.
+- Play the chord and Play chords from memory: a chord from a chosen set, each strum checked from the microphone; a miss names what was heard. Draw the chord: tap one finger per string on an empty grid; any shape with exactly the chord's notes and the root lowest is right. Custom practice: 2 to 4 of the nine checked chords, 2, 4 or 8 beats each, own best score.
+- Songs: twelve public-domain songs (traditional, or published before 1900) with credits and our own arrangements in the nine checked chords (`data/songs.js`, inline chord marks parsed by `music/songsheet.js`); list with search and level; song page with diagrams, a lyric sheet with chords above the words, and a scored play-along that shows the current and next lyric line.
+- Learn: four own courses, 26 lessons (`data/learn.js`): read, chord (diagram, sound, checked by the microphone), change (a two-chord run) and song (play along); done when the task is met or marked done (`ga_learn_v1`); next step on the Learn page.
+- Progress: runs and minutes (this week and in all), lessons done, course progress, best scores, best streaks.
+- Look: meter zones (in tune, close) and a glowing needle; a shaded headstock with drawn tuning keys and metal-look posts; depth on cards, a soft background glow, a frosted tab bar; generated covers for songs and courses (own patterns, no photos). No wood, no copied artwork, no brand colour.
+- Service worker 0.5.0.
+- Tests: 71 unit tests (song parsing and bar counts, chords limited to the checked nine, song and mixed runs, the draw check against every open shape, course data, progress summary). `npm run check:app`: 258 checks pass.
+
+Found and fixed along the way, each now covered by a check: the tab bar kept four columns so Progress wrapped under the content; the draw grid's strings and frets were wiped by a more specific rule; the lyric segments shared a class name with the segmented control and showed as pills; a lesson released the microphone a practice run had just opened, so the run fell back to the microphone card; Stop on a lesson or custom run now returns there, and Play again keeps that; the shanty had two bars too many.
+
+Not tested: real guitar, room and iPhone. Play the chord, from memory, chord lessons and every play-along rest on the chord check that still waits for M0 step 8.
+Parity after M5 (`parity.py`): 97.1 / 100 over 48 rows (songs and lessons now counted as partial), must-haves 16 of 17.
 
 ## M4, 2026-11-28
 
