@@ -50,7 +50,7 @@ function recentList(p, id) {
 }
 
 /** Opens the mic inside the user's tap, then starts the exercise. Shows the mic card on failure. */
-async function startExercise(id, errorBox) {
+export async function startExercise(id, errorBox) {
   getAudio(); // resume audio inside the gesture
   try {
     await ensureMic();
@@ -88,7 +88,8 @@ export const practiceListView = {
           ${!isNotes(ex) && ex.chords.length > 2 ? `<label class="loop-part setting-row"${p.loop ? '' : ' hidden'}><span class="small">Loop part</span>
             <select data-section><option value="-1">Whole exercise</option>${ex.chords.map((c, i) => `<option value="${i}"${p.section[ex.id] === i ? ' selected' : ''}>${chordName(c)} and ${chordName(ex.chords[(i + 1) % ex.chords.length])}</option>`).join('')}</select></label>` : ''}
           <div data-error></div>${recentList(p, ex.id)}</section>`;
-      }).join('')}</div>`;
+      }).join('')}
+      <a class="tool-row" href="#/tools/custom"><span class="chip-icon" data-tint="blue">${icon('list')}</span><span class="tool-text"><strong>Custom practice</strong><span class="small muted">Choose your own chords</span></span>${icon('chevron', { cls: 'go' })}</a></div>`;
     el.querySelector('#p-loop').addEventListener('click', (e) => {
       const b = e.currentTarget;
       const doc = store.load('ga_practice_v1');
@@ -285,6 +286,7 @@ export const practicePlayView = {
         id: (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()),
         exerciseId: ex.id, at: new Date().toISOString(), bpm, mode: loop ? 'loop' : 'play', section: ex.section ?? null,
         score: s.score, stars: s.stars, accuracy: s.accuracy, split: s.split, perChord: s.perChord, bestStreak: s.bestStreak, nextBpm,
+        durationS: Math.max(0, Math.round(ctx.currentTime - t0)),
         offsetsMs: results.map((r) => (r.offsetMs == null ? null : Math.round(r.offsetMs))), latencyMs, latencySource: settings.latencyMs != null ? settings.latencySource : 'estimate',
       });
       location.replace(`#/practice/${ex.id}/result${newBest ? '?best=1' : ''}`);

@@ -11,6 +11,9 @@ import { settingsView, latencyView } from './views/settings.js';
 import { practiceListView, practicePlayView, practiceResultView } from './views/practice.js';
 import { toolsView } from './views/tools.js';
 import { progressView } from './views/progress.js';
+import { playChordView } from './views/play-chord.js';
+import { drawChordView } from './views/draw-chord.js';
+import { customView } from './views/custom.js';
 import './data/song-exercises.js'; // registers song play-along runs
 
 applyTheme(store.load('ga_settings_v1').theme);
@@ -35,6 +38,9 @@ tabs.innerHTML = TABS.map(([id, label, ic]) => `<a href="#/${id}" data-tab="${id
 route('/tuner', tunerView);
 route('/tools', toolsView);
 route('/progress', progressView);
+route('/tools/play-chord', playChordView);
+route('/tools/draw', drawChordView);
+route('/tools/custom', customView);
 route('/metronome', metronomeView);
 route('/chords', chordsView);
 route('/chords/quiz', quizView);

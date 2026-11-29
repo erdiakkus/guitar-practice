@@ -642,6 +642,61 @@ try {
   check(st.latencyMs === null && st.latencySource === 'estimate' && /estimated/.test(await page.textContent('#lt-now')), 'reset returns to the estimate');
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('ga_settings_v1')); s.a4Hz = 440; s.noiseGate = 0.5; localStorage.setItem('ga_settings_v1', JSON.stringify(s)); });
 
+
+  // M5 tools: Play the chord, from memory, Draw the chord, Custom practice
+  await page.goto(`${base}#/tools/play-chord`, { waitUntil: 'networkidle' });
+  await page.click('#pc-set [data-value="open-minor"]');
+  await page.click('#pc-start');
+  await page.waitForSelector('#pc-name');
+  check(['Am', 'Em', 'Dm'].includes(await page.textContent('#pc-name')) && await page.locator('#pc-diagram svg.chord').count() === 1, `play the chord: an open minor chord with its diagram (${await page.textContent('#pc-name')})`);
+  await page.waitForFunction(() => document.querySelector('#pc-feedback')?.classList.contains('miss'), null, { timeout: 8000 }).catch(() => {});
+  check(/Try again/.test(await page.textContent('#pc-feedback')), `a plucked A2 is not taken for the chord (${await page.textContent('#pc-feedback')})`);
+  await page.screenshot({ path: join(SHOTS, 'S_play_chord_phone_dark.png') });
+  await noScroll('play the chord');
+  await page.click('#pc-skip');
+  check((await page.textContent('#pc-score')) === '0 of 1', 'skip counts as a try');
+  await page.click('#pc-finish');
+  check(JSON.parse(await page.evaluate(() => localStorage.getItem('ga_quiz_v1'))).playSet === 'open-minor', 'chord set kept');
+  await page.goto(`${base}#/tools/play-chord?memory=1`, { waitUntil: 'networkidle' });
+  await page.click('#pc-start');
+  await page.waitForSelector('#pc-name');
+  check(!(await page.locator('#pc-diagram svg').count()) && /Play chords from memory/.test(await page.textContent('h1')), 'from memory: name only');
+  await page.click('#pc-show');
+  check(await page.locator('#pc-diagram svg.chord').count() === 1, 'Show me reveals the diagram');
+  await page.click('#pc-finish');
+
+  await page.goto(`${base}#/tools/draw`, { waitUntil: 'networkidle' });
+  const target = await page.evaluate(async () => {
+    const { parseChordName } = await import('./js/music/theory.js');
+    const { exampleShape } = await import('./js/tools/draw.js');
+    return exampleShape(parseChordName(document.getElementById('dc-name').textContent)).frets;
+  });
+  for (let s = 0; s < 6; s++) {
+    if (target[s] < 0) await page.click(`#dc-grid [data-s="${s}"][data-f="mark"]`);
+    else if (target[s] > 0) await page.click(`#dc-grid [data-s="${s}"][data-f="${target[s]}"]`);
+  }
+  check(await page.locator('#dc-grid .draw-cell[aria-pressed="true"]').count() === target.filter((f) => f > 0).length, `draw: shape placed (${target.join(' ')})`);
+  check(await page.evaluate(() => getComputedStyle(document.querySelector('.draw-cell')).backgroundImage.includes('linear-gradient')), 'draw grid paints its strings and frets');
+  await page.screenshot({ path: join(SHOTS, 'S_draw_chord_phone_dark.png') });
+  await page.click('#dc-check');
+  check(/^Right/.test(await page.textContent('#dc-feedback')) && (await page.textContent('#dc-score')) === '1 of 1', `draw: a correct shape is accepted (${await page.textContent('#dc-feedback')})`);
+  await page.click('#dc-next');
+  await page.click('#dc-check');
+  check(/^Not quite/.test(await page.textContent('#dc-feedback')) && await page.locator('#dc-answer svg.chord').count() === 1, 'draw: all strings open is wrong, and a correct shape is shown');
+  await noScroll('draw the chord');
+
+  await page.goto(`${base}#/tools/custom`, { waitUntil: 'networkidle' });
+  check(/G → C/.test(await page.textContent('#cu-order')), 'custom practice starts from G and C');
+  await page.click('#cu-chords [data-chord="D:maj"]');
+  await page.click('#cu-beats [data-value="2"]');
+  check((await page.textContent('#cu-order')) === 'G → C → D' && await page.locator('#cu-preview svg').count() === 3, 'D added in order, three diagrams');
+  await page.screenshot({ path: join(SHOTS, 'S_custom_practice_phone_dark.png'), fullPage: true });
+  await page.click('#cu-start');
+  await page.waitForSelector('[data-strip] .block', { timeout: 10000 });
+  check((await page.textContent('.play-head h1')) === 'G, C, D' && (await page.locator('[data-strip] .block').allTextContents()).join(' ') === 'G C D G C D', 'custom run plays G, C, D twice round');
+  await page.click('[data-stop]');
+  check(JSON.parse(await page.evaluate(() => localStorage.getItem('ga_practice_v1'))).custom.beatsPerChord === 2, 'custom choice saved');
+
   // Offline reload
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.goto(`${base}#/tuner`, { waitUntil: 'networkidle' });
@@ -660,7 +715,7 @@ try {
   const desk = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
   desk.on('pageerror', (e) => errors.push(e.message));
   desk.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  for (const [hash, name] of [['#/tuner', 'S03_tuner'], ['#/metronome', 'S07_metronome'], ['#/chords/F%23/m7', 'S09_S10_chords'], ['#/chords/quiz', 'S11_quiz'], ['#/settings', 'S15_settings'], ['#/settings/latency', 'S16_latency'], ['#/practice', 'S12_practice_list']]) {
+  for (const [hash, name] of [['#/tuner', 'S03_tuner'], ['#/metronome', 'S07_metronome'], ['#/chords/F%23/m7', 'S09_S10_chords'], ['#/chords/quiz', 'S11_quiz'], ['#/tools', 'S01_tools'], ['#/tools/draw', 'S_draw'], ['#/tools/custom', 'S_custom'], ['#/progress', 'S_progress'], ['#/settings', 'S15_settings'], ['#/settings/latency', 'S16_latency'], ['#/practice', 'S12_practice_list']]) {
     await desk.goto(`${base}${hash}`, { waitUntil: 'networkidle' });
     await desk.screenshot({ path: join(SHOTS, `${name}_desktop_light.png`) });
     check(!(await desk.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `no horizontal scroll: desktop ${name}`);
