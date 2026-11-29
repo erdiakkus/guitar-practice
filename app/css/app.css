@@ -201,3 +201,23 @@ label.btn { cursor: pointer; }
 .sheet-line .lseg:not(.has-chord) .tx { padding-top: 1.3em; }
 .lyric-now { text-align: center; min-height: 3.4em; }
 .lyric-now .lyric { font-size: var(--fs-lg); font-weight: 600; }
+
+/* Learn */
+.next-step { background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 24%, var(--surface)), var(--surface)); }
+.next-step .btn { align-self: flex-start; }
+.course-list, .lesson-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.course-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); border-radius: var(--r-md); background: var(--surface); color: var(--text); text-decoration: none; box-shadow: var(--shadow-card); }
+.course-row:hover { background: var(--surface-raised); }
+.course-row .cover { flex: none; border-radius: 12px; }
+.course-row .go { width: 20px; height: 20px; color: var(--text-muted); flex: none; }
+.course-progress { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--sp-2); margin-top: var(--sp-1); }
+.tool-row.done strong { color: var(--text-muted); }
+.lesson p { line-height: 1.5; }
+.lesson .chord-pair svg, .lesson-chord svg { width: 132px; height: auto; }
+.lesson-chord { display: flex; justify-content: center; }
+.center-row { justify-content: center; }
+.lesson-nav { justify-content: space-between; }
+.lesson-state.ok { color: var(--success); font-weight: 600; }
+
+.per-chord a { color: var(--text); text-decoration: none; }
+.per-chord a:hover { color: var(--accent); }

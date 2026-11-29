@@ -64,6 +64,7 @@ const ASSETS = [
   'js/views/chords.js',
   'js/views/custom.js',
   'js/views/draw-chord.js',
+  'js/views/learn.js',
   'js/views/metronome.js',
   'js/views/play-chord.js',
   'js/views/practice.js',

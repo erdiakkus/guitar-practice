@@ -731,6 +731,41 @@ try {
   await page.waitForSelector('.lyric-sheet', { timeout: 5000 }).catch(() => {});
   check(/#\/songs\/amazing-grace$/.test(page.url()), 'Stop returns to the song');
 
+
+  // M5 learn and progress
+  await page.click('#tabs a[data-tab="learn"]');
+  await page.waitForSelector('.course-row');
+  check(await page.locator('.course-row').count() === 4 && /Tune your guitar/.test(await page.textContent('.next-step')), 'learn: four courses, next step is the first lesson');
+  await page.screenshot({ path: join(SHOTS, 'S_learn_phone_dark.png'), fullPage: true });
+  await noScroll('learn');
+  await page.click('.next-step a.btn');
+  await page.waitForSelector('#ls-mark');
+  check(await page.locator('.lesson a[href="#/tuner"]').count() === 1, 'read lesson links to the tuner');
+  await page.click('#ls-mark');
+  check((await page.textContent('#ls-state')) === 'Lesson done.' && await page.locator('#ls-mark').isHidden(), 'mark as done');
+  await page.click('#ls-next');
+  await page.waitForSelector('#ls-check');
+  check((await page.textContent('h1')) === 'E minor' && await page.locator('.lesson-chord svg.chord').count() === 1, 'chord lesson: E minor with its diagram');
+  await page.click('#ls-check');
+  await page.waitForFunction(() => document.getElementById('ls-feedback')?.classList.contains('miss'), null, { timeout: 8000 }).catch(() => {});
+  check(/strum again/.test(await page.textContent('#ls-feedback')) && !(await page.textContent('#ls-state')), `the A2 pluck does not pass the E minor check (${await page.textContent('#ls-feedback')})`);
+  await page.screenshot({ path: join(SHOTS, 'S_lesson_chord_phone_dark.png'), fullPage: true });
+  await noScroll('lesson');
+  await page.goto(`${base}#/learn/first-chords/em-am`, { waitUntil: 'networkidle' });
+  await page.click('#ls-practise');
+  await page.waitForSelector('[data-strip] .block', { timeout: 10000 });
+  check((await page.textContent('.play-head h1')) === 'Em, Am', 'change lesson opens an Em and Am run');
+  await page.click('[data-stop]');
+  await page.waitForSelector('#ls-practise', { timeout: 5000 }).catch(() => {});
+  check(/#\/learn\/first-chords\/em-am$/.test(page.url()), 'Stop returns to the lesson');
+  await page.goto(`${base}#/learn/first-chords`, { waitUntil: 'networkidle' });
+  check(await page.locator('.lesson-list .tool-row.done').count() === 1 && /1 of 7 done/.test(await page.textContent('#view')), 'course page: one lesson done of seven');
+  await page.click('#tabs a[data-tab="progress"]');
+  await page.waitForSelector('.stat-tiles');
+  check(/1\s*\/ 2\d|lessons done/.test(await page.textContent('.stat-tiles')) && await page.locator('#pg-best + .best-list li, .best-list li').count() >= 5, 'progress: totals, lessons and best lists');
+  await page.screenshot({ path: join(SHOTS, 'S_progress_phone_dark.png'), fullPage: true });
+  await noScroll('progress');
+
   // Offline reload
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.goto(`${base}#/tuner`, { waitUntil: 'networkidle' });
@@ -738,7 +773,7 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#tabs a', { timeout: 10000 });
   check((await page.textContent('h1')) === 'Tuner', 'app reloads offline from the service worker cache');
-  for (const [hash, title] of [['#/metronome', 'Metronome'], ['#/chords/G/7', 'Chords'], ['#/chords/quiz', 'Chord quiz'], ['#/practice', 'Practice'], ['#/settings', 'Settings'], ['#/settings/latency', 'Audio delay']]) {
+  for (const [hash, title] of [['#/songs/amazing-grace', 'Amazing Grace'], ['#/learn', 'Learn'], ['#/tools', 'Tools'], ['#/progress', 'Progress'], ['#/metronome', 'Metronome'], ['#/chords/G/7', 'Chords'], ['#/chords/quiz', 'Chord quiz'], ['#/practice', 'Practice'], ['#/settings', 'Settings'], ['#/settings/latency', 'Audio delay']]) {
     await page.evaluate((h) => { location.hash = h; }, hash);
     await page.waitForFunction((t) => document.querySelector('h1')?.textContent === t, title, { timeout: 5000 }).catch(() => {});
     check((await page.textContent('h1')) === title, `offline: ${title} screen works`);
@@ -749,7 +784,7 @@ try {
   const desk = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: 'light' });
   desk.on('pageerror', (e) => errors.push(e.message));
   desk.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  for (const [hash, name] of [['#/tuner', 'S03_tuner'], ['#/metronome', 'S07_metronome'], ['#/chords/F%23/m7', 'S09_S10_chords'], ['#/chords/quiz', 'S11_quiz'], ['#/tools', 'S01_tools'], ['#/songs', 'S_songs'], ['#/songs/scarborough-fair', 'S_song_page'], ['#/tools/draw', 'S_draw'], ['#/tools/custom', 'S_custom'], ['#/progress', 'S_progress'], ['#/settings', 'S15_settings'], ['#/settings/latency', 'S16_latency'], ['#/practice', 'S12_practice_list']]) {
+  for (const [hash, name] of [['#/tuner', 'S03_tuner'], ['#/metronome', 'S07_metronome'], ['#/chords/F%23/m7', 'S09_S10_chords'], ['#/chords/quiz', 'S11_quiz'], ['#/tools', 'S01_tools'], ['#/songs', 'S_songs'], ['#/learn', 'S_learn'], ['#/learn/first-chords/em', 'S_lesson'], ['#/songs/scarborough-fair', 'S_song_page'], ['#/tools/draw', 'S_draw'], ['#/tools/custom', 'S_custom'], ['#/progress', 'S_progress'], ['#/settings', 'S15_settings'], ['#/settings/latency', 'S16_latency'], ['#/practice', 'S12_practice_list']]) {
     await desk.goto(`${base}${hash}`, { waitUntil: 'networkidle' });
     await desk.screenshot({ path: join(SHOTS, `${name}_desktop_light.png`) });
     check(!(await desk.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), `no horizontal scroll: desktop ${name}`);

@@ -88,7 +88,7 @@ export const customView = {
       const ex = exercise();
       if (!ex) return;
       save(Number($('#cu-bpm').textContent));
-      startExercise(ex.id, $('#cu-error'));
+      startExercise(ex.id, $('#cu-error'), { back: '/tools/custom' });
     });
 
     show();

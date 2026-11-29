@@ -28,8 +28,10 @@ const bpmFor = (ex) => store.load('ga_practice_v1').lastBpm[ex.id] || ex.default
 const isNotes = (ex) => ex.type === 'notes';
 const label = (key) => (key.includes(':') ? chordName(key) : key); // a chord id or a note name
 const mirrored = () => store.load('ga_settings_v1').leftHanded;
-/** Where Stop and "back" lead: the song for a song run, otherwise the exercise list. */
-const homeOf = (ex) => (ex && ex.songId ? `/songs/${ex.songId}` : '/practice');
+// Where Stop and "back" lead: the screen that started the run (a lesson, custom practice), the
+// song for a song run, otherwise the exercise list.
+let returnTo = null;
+const homeOf = (ex) => (ex && returnTo && returnTo.id === ex.id ? returnTo.path : ex && ex.songId ? `/songs/${ex.songId}` : '/practice');
 
 /** The scale on a short fretboard: every position once, labelled with its note letter. */
 function scaleBoard(ex) {
@@ -53,7 +55,8 @@ function recentList(p, id) {
 }
 
 /** Opens the mic inside the user's tap, then starts the exercise. Shows the mic card on failure. */
-export async function startExercise(id, errorBox) {
+export async function startExercise(id, errorBox, { back } = {}) {
+  returnTo = back ? { id, path: back } : null;
   getAudio(); // resume audio inside the gesture
   try {
     await ensureMic();
@@ -344,7 +347,7 @@ export const practiceResultView = {
       </div><p class="xs muted">Timing allows for ${a.latencySource && a.latencySource !== 'estimate' ? 'a measured' : 'an estimated'} ${a.latencyMs} ms of audio delay on this device. <a href="#/settings/latency">Measure it</a></p></section>
       <div class="row"><button class="btn primary lg" type="button" data-again>${icon('play')}Play again</button><a class="btn" href="#${homeOf(ex)}">${ex.songId ? 'Back to the song' : 'All exercises'}</a></div>
       <div data-error></div></div>`;
-    el.querySelector('[data-again]').addEventListener('click', () => startExercise(id, el.querySelector('[data-error]')));
+    el.querySelector('[data-again]').addEventListener('click', () => startExercise(id, el.querySelector('[data-error]'), { back: returnTo && returnTo.id === id ? returnTo.path : undefined }));
     return null;
   },
 };
