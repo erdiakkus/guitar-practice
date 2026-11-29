@@ -40,6 +40,12 @@ export const OPEN_EXTRA = [
   { chord: 'E:5', frets: [0, 2, 2, -1, -1, -1], fingers: [0, 1, 2, 0, 0, 0], barre: null, baseFret: 1 },
   { chord: 'A:5', frets: [-1, 0, 2, 2, -1, -1], fingers: [0, 0, 1, 2, 0, 0], barre: null, baseFret: 1 },
   { chord: 'D:5', frets: [-1, -1, 0, 2, 3, -1], fingers: [0, 0, 0, 1, 3, 0], barre: null, baseFret: 1 },
+  { chord: 'G:6', frets: [3, 2, 0, 0, 0, 0], fingers: [2, 1, 0, 0, 0, 0], barre: null, baseFret: 1 },
+  { chord: 'E:9', frets: [0, 2, 0, 1, 0, 2], fingers: [0, 2, 0, 1, 0, 3], barre: null, baseFret: 1 },
+  { chord: 'C:add9', frets: [-1, 3, 2, 0, 3, 0], fingers: [0, 2, 1, 0, 3, 0], barre: null, baseFret: 1 },
+  { chord: 'G:add9', frets: [3, 0, 0, 2, 0, 3], fingers: [2, 0, 0, 1, 0, 3], barre: null, baseFret: 1 },
+  { chord: 'A:7sus4', frets: [-1, 0, 2, 0, 3, 0], fingers: [0, 0, 2, 0, 3, 0], barre: null, baseFret: 1 },
+  { chord: 'A:m6', frets: [-1, 0, 2, 2, 1, 2], fingers: [0, 0, 2, 3, 1, 4], barre: null, baseFret: 1 },
 ];
 
 // Movable shapes. rootString 0 = E shape (root on the 6th string), 1 = A shape (root on the
@@ -70,6 +76,15 @@ export const MOVABLE = [
   T('aug', 1, [null, 0, -1, -2, -2, null], [0, 4, 3, 1, 1, 0], { off: -2, from: 3, to: 4 }),
   T('6', 1, [null, 0, 2, 2, 2, 2], [0, 1, 3, 3, 3, 3], { off: 2, from: 2, to: 5 }),
   T('9', 1, [null, 0, -1, 0, 0, 0], [0, 2, 1, 3, 3, 3], { off: 0, from: 3, to: 5 }),
+  T('add9', 1, [null, 0, 2, 4, 2, 0], [0, 1, 2, 4, 3, 1], FROM_A),
+  T('7sus4', 0, [0, 2, 0, 2, 0, 0], [1, 3, 1, 4, 1, 1], FULL),
+  T('7sus4', 1, [null, 0, 2, 0, 3, 0], [0, 1, 3, 1, 4, 1], FROM_A),
+  T('dim7', 0, [0, null, -1, 0, -1, null], [2, 0, 1, 3, 1, 0]),
+  T('dim7', 1, [null, 0, 1, -1, 1, null], [0, 2, 3, 1, 4, 0]),
+  T('m7b5', 0, [0, null, 0, 0, -1, null], [2, 0, 3, 4, 1, 0]),
+  T('m7b5', 1, [null, 0, 1, 0, 1, null], [0, 1, 3, 2, 4, 0]),
+  T('m6', 0, [0, 2, 2, 0, 2, 0], [1, 2, 3, 1, 4, 1], FULL),
+  T('m6', 1, [null, 0, 2, 2, 1, 2], [0, 1, 3, 3, 2, 4]),
 ];
 
 const OPEN_PC = [4, 9]; // pitch class of the open 6th (E) and 5th (A) strings

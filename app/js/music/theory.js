@@ -15,10 +15,15 @@ export const QUALITIES = {
   aug: { label: 'aug', chip: 'aug', long: 'augmented', intervals: [0, 4, 8] },
   6: { label: '6', chip: '6', long: 'sixth', intervals: [0, 4, 7, 9] },
   9: { label: '9', chip: '9', long: 'ninth', intervals: [0, 4, 7, 10, 14] },
+  add9: { label: 'add9', chip: 'add9', long: 'add nine', intervals: [0, 4, 7, 14] },
+  '7sus4': { label: '7sus4', chip: '7sus4', long: 'seventh suspended fourth', intervals: [0, 5, 7, 10] },
+  dim7: { label: 'dim7', chip: 'dim7', long: 'diminished seventh', intervals: [0, 3, 6, 9] },
+  m7b5: { label: 'm7b5', chip: 'm7b5', long: 'half-diminished', intervals: [0, 3, 6, 10] },
+  m6: { label: 'm6', chip: 'm6', long: 'minor sixth', intervals: [0, 3, 7, 9] },
 };
 
 /** Display order of the qualities (object keys that look like numbers would sort first). */
-export const QUALITY_ORDER = ['maj', 'm', '7', 'maj7', 'm7', 'sus2', 'sus4', '5', 'dim', 'aug', '6', '9'];
+export const QUALITY_ORDER = ['maj', 'm', '7', 'maj7', 'm7', 'sus2', 'sus4', '5', 'dim', 'aug', '6', '9', 'add9', '7sus4', 'dim7', 'm7b5', 'm6'];
 
 /** The 12 roots as shown on S09: sharps, with flat names where they are the usual spelling. */
 export const ROOTS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -68,6 +73,7 @@ const SUFFIX = {
   dim: 'dim', '°': 'dim', o: 'dim',
   aug: 'aug', '+': 'aug',
   6: '6', 9: '9',
+  add9: 'add9', '7sus4': '7sus4', dim7: 'dim7', '°7': 'dim7', o7: 'dim7', m7b5: 'm7b5', 'm7-5': 'm7b5', 'ø': 'm7b5', 'ø7': 'm7b5', m6: 'm6', min6: 'm6'
 };
 
 /** 'F#m7' -> 'F#:m7', 'Db' -> 'C#:maj', 'bbmaj7' -> 'Bb:maj7'; null when it is not a chord this app knows. */

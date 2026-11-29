@@ -76,9 +76,9 @@ test('12-string: a unison pair is tuned together', () => {
 });
 
 test('chord names: spellings, accidentals and suffix aliases', () => {
-  const cases = { 'F#m7': 'F#:m7', Bbmaj7: 'Bb:maj7', Db: 'C#:maj', 'D#': 'Eb:maj', Am: 'A:m', amin: 'A:m', 'A-': 'A:m', Dsus: 'D:sus4', E5: 'E:5', 'G°': 'G:dim', 'C+': 'C:aug', AM7: 'A:maj7', Am7: 'A:m7', 'b': 'B:maj', bb: 'Bb:maj', ' g 7 ': 'G:7', 'E♭m': 'Eb:m', Cmaj: 'C:maj', A6: 'A:6', E9: 'E:9', Gbdim: 'F#:dim', Bsus2: 'B:sus2' };
+  const cases = { 'F#m7': 'F#:m7', Bbmaj7: 'Bb:maj7', Db: 'C#:maj', 'D#': 'Eb:maj', Am: 'A:m', amin: 'A:m', 'A-': 'A:m', Dsus: 'D:sus4', E5: 'E:5', 'G°': 'G:dim', 'C+': 'C:aug', AM7: 'A:maj7', Am7: 'A:m7', 'b': 'B:maj', bb: 'Bb:maj', ' g 7 ': 'G:7', 'E♭m': 'Eb:m', Cmaj: 'C:maj', A6: 'A:6', E9: 'E:9', Gbdim: 'F#:dim', Bsus2: 'B:sus2', Cadd9: 'C:add9', A7sus4: 'A:7sus4', 'B°7': 'B:dim7', Bdim7: 'B:dim7', 'F#m7b5': 'F#:m7b5', 'Bø': 'B:m7b5', Am6: 'A:m6' };
   for (const [text, id] of Object.entries(cases)) assert.equal(parseChordName(text), id, text);
-  for (const bad of ['', 'H', 'Cmaj9', 'X7', 'Am7b5', '7', 'toString', 'Cconstructor']) assert.equal(parseChordName(bad), null, bad);
+  for (const bad of ['', 'H', 'Cmaj9', 'X7', 'Am7b9', '7', 'toString', 'Cconstructor']) assert.equal(parseChordName(bad), null, bad);
 });
 
 test('fretboard: open and muted marks, finger dots, barre, inlays, mirrored', () => {
