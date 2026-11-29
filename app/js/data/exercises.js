@@ -86,4 +86,68 @@ EXERCISES.push(
   },
 );
 
-export const exerciseById = (id) => EXERCISES.find((e) => e.id === id) || null;
+// The nine chords the microphone chord check was built on, and the ones each is most easily
+// confused with: a run is checked against its own chords plus these neighbours.
+export const CHECKED_CHORDS = ['C:maj', 'G:maj', 'D:maj', 'A:maj', 'E:maj', 'A:m', 'E:m', 'D:m', 'F:maj'];
+const NEIGHBOURS = {
+  'C:maj': ['A:m', 'E:m'], 'G:maj': ['E:m', 'D:maj'], 'D:maj': ['D:m', 'A:maj'], 'A:maj': ['A:m', 'D:maj'],
+  'E:maj': ['E:m', 'A:maj'], 'A:m': ['C:maj', 'A:maj'], 'E:m': ['G:maj', 'E:maj'], 'D:m': ['D:maj', 'F:maj'], 'F:maj': ['D:m', 'A:m'],
+};
+export const candidatesFor = (chords) => [...new Set(chords.flatMap((c) => [c, ...(NEIGHBOURS[c] || [])]))];
+
+const chordLabel = (id) => { const [r, q] = id.split(':'); return r + ({ maj: '', m: 'm' }[q] ?? q); };
+
+/**
+ * A run of chosen chords (custom practice, lessons): id 'mix~G:maj~C:maj~4' (chords, beats per
+ * chord). Each lap plays the chords twice round; the length is a whole number of 4/4 bars.
+ */
+export function mixExercise(chords, beatsPerChord = 4) {
+  return {
+    id: `mix~${chords.join('~')}~${beatsPerChord}`,
+    name: chords.map(chordLabel).join(', '),
+    description: 'Your own chord change practice.',
+    chords,
+    candidates: candidatesFor(chords),
+    beatsPerBar: 4,
+    beatsPerChord,
+    bars: (chords.length * 2 * beatsPerChord) / 4,
+    defaultBpm: 60,
+    minBpm: 40,
+    maxBpm: 120,
+  };
+}
+
+/** Play along with a song: its chord sequence as a practice run, id 'song~<song id>'. */
+export function songExercise(song, parsed) {
+  return {
+    id: `song~${song.id}`,
+    type: 'sequence',
+    name: song.title,
+    description: song.credit,
+    songId: song.id,
+    sequence: parsed.sequence,
+    chords: parsed.chords,
+    candidates: candidatesFor(parsed.chords),
+    beatsPerBar: song.meter,
+    defaultBpm: song.bpm,
+    minBpm: 40,
+    maxBpm: 160,
+  };
+}
+
+const resolvers = [];
+/** Lets other modules (songs) add id patterns without this module importing them. */
+export const addExerciseResolver = (fn) => resolvers.push(fn);
+
+export function exerciseById(id) {
+  const fixed = EXERCISES.find((e) => e.id === id);
+  if (fixed) return fixed;
+  const mix = /^mix~(.+)~(2|4|8)$/.exec(id || '');
+  if (mix) {
+    const chords = mix[1].split('~');
+    if (chords.length >= 2 && chords.length <= 4 && chords.every((c) => CHECKED_CHORDS.includes(c))) return mixExercise(chords, Number(mix[2]));
+    return null;
+  }
+  for (const fn of resolvers) { const ex = fn(id); if (ex) return ex; }
+  return null;
+}

@@ -14,20 +14,34 @@ export function targetsFor(ex, bpm, t0, laps = 1) {
     return Array.from({ length: ex.notes.length * laps }, (_, i) => {
       const beat = ex.beatsPerBar + i * ex.beatsPerNote;
       const pos = ex.notes[i % ex.notes.length];
-      return { i, note: pos.note, pos, beat, time: t0 + beat * spb };
+      return { i, note: pos.note, pos, beat, beats: ex.beatsPerNote, time: t0 + beat * spb };
     });
+  }
+  if (ex.type === 'sequence') {
+    // A song: chords of different lengths, each with the lyric line it belongs to.
+    const out = [];
+    let beat = ex.beatsPerBar;
+    for (let lap = 0; lap < laps; lap++) {
+      for (const s of ex.sequence) {
+        out.push({ i: out.length, chord: s.chord, line: s.line, beat, beats: s.beats, time: t0 + beat * spb });
+        beat += s.beats;
+      }
+    }
+    return out;
   }
   const changes = ((ex.bars * ex.beatsPerBar) / ex.beatsPerChord) * laps;
   return Array.from({ length: changes }, (_, i) => ({
     i,
     chord: ex.chords[i % ex.chords.length],
     beat: ex.beatsPerBar + i * ex.beatsPerChord,
+    beats: ex.beatsPerChord,
     time: t0 + (ex.beatsPerBar + i * ex.beatsPerChord) * spb,
   }));
 }
 
 /** Beats in one lap of an exercise (count-in not included). */
-export const lapBeats = (ex) => (ex.type === 'notes' ? ex.notes.length * ex.beatsPerNote : ex.bars * ex.beatsPerBar);
+export const lapBeats = (ex) => (ex.type === 'notes' ? ex.notes.length * ex.beatsPerNote
+  : ex.type === 'sequence' ? ex.sequence.reduce((a, s) => a + s.beats, 0) : ex.bars * ex.beatsPerBar);
 
 // Streak and multiplier: every STREAK.every hits in a row add 1x, up to STREAK.max; a miss resets.
 export const STREAK = { every: 4, max: 5 };
