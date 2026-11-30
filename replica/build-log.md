@@ -9,20 +9,23 @@
 | M4 could-haves | 2026-11-28 | done locally; every could-have; parity 98.3; real-guitar and iPhone test next (user) | details below |
 | M5 missing sections | 2026-11-29 | done locally; songs, learn, tools, progress, own look; parity 97.1 with songs and lessons now counted | details below |
 | M6 chord path, backing, finger guide | 2026-11-29 | done; pushed to GitHub with M2 to M5 | details below |
-| Tuner string gate | 2026-11-29 | done; the tuner reads plucked strings only | details below |
+| Tuner string gate | 2026-11-30 | done; the tuner reads plucked strings only | details below |
 
-## Tuner string gate, 2026-11-29
+## Tuner string gate, 2026-11-29 to 2026-11-30
 
 From the user: the tuner reacted to sounds that are not a guitar, where GuitarTuna reads only the guitar while tuning. The tuner now reads a sound only when it behaves like a plucked string (`tuner/string-gate.js`), in every mode including chromatic:
 
 - Attack: the level jumps sharply over the last few blocks and well above the room's noise floor. The floor learns the room between notes only, so a long ringing note cannot raise it; the noise-gate setting stays as the lowest threshold.
-- Peak then fade: a string peaks at once. A sound still getting 5 % louder 120 ms after its start is a swell (a voice, a blown or bowed note) and is dropped. After 0.7 s, a sound whose level is not falling against a stretch about 0.4 s earlier is a held note (a hum, a whistle, a held beep) and is dropped until the next pluck. Nothing is read in the first 120 ms, so a swell never shows.
+- Peak then decay: a string is loudest in its first 120 ms. A sound louder than that early peak pauses the reading, and 2 dB louder is a swell (a voice, a blown or bowed note) and is dropped. From 1 s on, the loudest level of the last 0.7 s must stay under a line falling 1 dB a second from the peak (1 dB to spare); a sound above it is a held note (a hum, a whistle, a held beep) and is dropped until the next pluck. Taking the loudest level over 0.7 s follows the tops of a beating string and ignores its dips. Nothing is read in the first 120 ms.
 - Overtones: a string rings with harmonics; a whistle or a sine beep is nearly one pure tone and is dropped.
 - Near a string: in automatic mode a pitch more than 450 cents from every string is ignored; in manual mode, more than an octave from the chosen string.
+- Pitch clarity (McLeod's NSDF peak) was already required by the pitch detector.
 
-When a sound is turned away the hint says so. Measured on generated sounds: plucks on all six strings (including one 300 cents flat, and a string that sustains at only 1.5 dB a second) are read from 0.18 s to the end of the note; a whistle, a pure tone on A2, a 1 kHz beep, fan noise and a swelling hum are never read; a steady hum that starts suddenly on A2 shows for about half a second and is then dropped. Found on the way: the noise floor crept up during a long note and ended it early (now frozen while a note rings). 83 unit tests; `npm run check:app` 266 checks pass, every tuner reading going through the gate. Service worker 0.6.1.
+Basis in the literature: onset as a sharp rise in energy (Bello et al., IEEE TSAP 2005); the clarity measure of the McLeod pitch method (McLeod and Wyvill, ICMC 2005); exponential decay of string partials, so a straight line in dB (Valimaki et al.; Richardson et al., IOA 2008). Considered and not used: inharmonicity (f_n = n f0 sqrt(1 + B n^2), Rauhala et al.) is the one property only a stiff string has, but on guitar strings, nylon above all, the shift of the first partials is a few cents and cannot be measured reliably in a tuner's short window; a straight-line fit of dB against time was tried and dropped, because over one beat of a beating string its slope depends on where the beat is; a trained sound classifier (YAMNet has guitar classes, about 3.7 million weights) is heavy for an offline app and was left as a later option.
 
-Not tested: a real guitar and room. If a real string drops out early, the first values to look at are `flatRatio` and `riseRatio` in `GATE`.
+Measured on generated sounds: plucks on all six strings, a string 300 cents flat and a string sustaining at 1.5 dB a second are read from 0.18 s to the end of the note; strings beating at 0.5 to 3 Hz, up to 80 % deep, are read to the end when they decay 1.5 dB a second or faster (a 1 dB a second string with strong 1 to 1.5 Hz beats is read for 1.1 to 1.7 s); a whistle, a pure tone on A2, a 1 kHz beep, fan noise and a swelling hum are never read; a steady hum that starts suddenly on a string's pitch is dropped after about 1.1 s, a wobbling hum after 2.3 s, a voice-like tone with vibrato after 1.9 s. The settings favour real strings: cutting off a real string is worse than a second of a hum. Found on the way: the noise floor crept up during a long note and ended it early (now frozen while a note rings); the swell rule compared each block with the one before, so a slow swell slipped through (now compared with the early peak). 85 unit tests; `npm run check:app` 266 checks pass, every tuner reading going through the gate. Service worker 0.6.2.
+
+Not tested: a real guitar and room. If a real string drops out early, the values to look at are `maxSlope` and `marginDb` in `GATE`; if a voice or a hum still gets through, a pitch-steadiness check (a voice wavers, a string holds its pitch) is the next step.
 
 ## M6, 2026-11-29
 

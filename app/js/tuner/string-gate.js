@@ -5,9 +5,9 @@
 // 1. Attack: the level jumped (by attackRatio over the last few blocks, and well above the room's
 //    noise floor) within the last holdMs. Humming, a fan or a slowly rising sound never opens it.
 // 2. Fading: a string's level peaks at once and then only falls. A sound still getting louder riseMs
-//    after its start is a swell (a voice, a bowed or blown note). Once flatMs have passed, a sound whose
-//    level over the last stretch is not below a stretch about 0.4 s earlier (steady or swelling)
-//    closes the gate until the next attack. That stops held notes: a hum, a whistle, a held beep.
+//    after its start is a swell (a voice, a bowed or blown note). Once flatMs have passed, a sound
+//    whose loudest level over the last topMs has not fallen below a line dropping maxSlope dB a second
+//    from the peak (with marginDb to spare) is a held note and closes the gate until the next attack. That stops held notes: a hum, a whistle, a held beep.
 // 3. Overtones: a string rings with a set of harmonics; a whistle or a sine beep is nearly one
 //    pure tone. harmonicity() below must reach minHarmonicity.
 // The noise floor follows quiet levels quickly and loud ones slowly (between notes only), so the
@@ -18,11 +18,12 @@ export const GATE = {
   overFloor: 4,         // and be this much above the noise floor (12 dB)
   holdMs: 6000,         // a pluck is read for at most this long
   riseMs: 120,          // a string peaks right after the attack; still rising after this = a swell
-  riseRatio: 1.05,      // 'rising' means 5 % over the peak so far, so small wobbles do not count
-  flatMs: 700,          // after this, a sound that stops fading is not a string
-  flatRatio: 0.97,      // last stretch at or above 97 % of an earlier one = not fading
-  stretch: 8,           // blocks per stretch when comparing levels (about 0.19 s)
-  gap: 8,               // blocks between the two stretches, so beating strings average out
+  riseRatio: 1.25,      // 'still rising' means 2 dB over the peak of the first riseMs
+  flatMs: 1000,         // after this, a sound that stops fading is not a string
+  topMs: 700,           // the decay is judged on the loudest level of the last 0.7 s, so the dips
+                        // of a beating string are ignored and only its tops count
+  maxSlope: -1.0,       // a string's tops fall at least this many dB a second from the peak ...
+  marginDb: 1.0,        // ... give or take this much, for the wobble of short level readings
   endOverFloor: 1.6,    // the note has ended when it falls this close to the floor
   floorDown: 0.3,       // floor follows a quieter level quickly ...
   floorUp: 0.01,        // ... and a louder one slowly
@@ -37,6 +38,10 @@ export class StringGate {
     this.minRms = minRms;
     this.floor = null;
     this.levels = [];        // recent block levels
+    this.recentLevels = [];  // [time ms, rms] over the last topMs
+    this.peakAt = -Infinity;
+    this.earlyPeak = 0;
+    this.rising = false;
     this.attackAt = -Infinity;
     this.peak = 0;
     this.closed = true;
@@ -54,35 +59,46 @@ export class StringGate {
     if (rms > threshold && rms > recent * g.attackRatio) {
       this.attackAt = now;
       this.peak = rms;
+      this.peakAt = now;
+      this.earlyPeak = rms;
       this.closed = false;
       this.reason = 'pluck';
     }
     this.levels.push(rms);
     if (this.levels.length > 64) this.levels.shift();
     if (this.closed) return;
-    if (rms > this.peak) {
-      const rising = now - this.attackAt > g.riseMs && rms > this.peak * g.riseRatio;
-      this.peak = rms;
-      if (rising) { this.closed = true; this.reason = 'held'; return; }
-    }
+    // A swell: louder, after riseMs, than anything in the first riseMs. Any rise pauses the reading;
+    // riseRatio over closes the gate.
+    this.rising = false;
+    if (now - this.attackAt <= g.riseMs) this.earlyPeak = Math.max(this.earlyPeak, rms);
+    else if (rms > this.earlyPeak * g.riseRatio) { this.closed = true; this.reason = 'held'; return; }
+    else this.rising = rms > this.earlyPeak;
+    if (rms > this.peak) { this.peak = rms; this.peakAt = now; }
     if (now - this.attackAt > g.holdMs) { this.closed = true; this.reason = 'waiting'; return; }
     if (rms < Math.max(this.minRms, this.floor * g.endOverFloor)) { this.closed = true; this.reason = 'waiting'; return; }
-    const span = 2 * g.stretch + g.gap;
-    if (now - this.attackAt > g.flatMs && this.levels.length >= span) {
-      const last = mean(this.levels.slice(-g.stretch));
-      const before = mean(this.levels.slice(-span, -span + g.stretch));
-      if (last >= before * g.flatRatio) { this.closed = true; this.reason = 'held'; }
+    this.recentLevels.push([now, rms]);
+    while (now - this.recentLevels[0][0] > g.topMs) this.recentLevels.shift();
+    if (now - this.attackAt > g.flatMs) {
+      const top = Math.max(...this.recentLevels.map((x) => x[1]));
+      if (top > decayBound(this.peak, now - this.peakAt)) { this.closed = true; this.reason = 'held'; }
     }
   }
 
   /** May a pitch be read now? harmonic: harmonicity() of the current window; now: ms.
    *  Nothing is read until riseMs after the attack, when a swell has shown itself. */
   accepts(harmonic, now) {
-    if (this.closed || now - this.attackAt < GATE.riseMs) return false;
+    if (this.closed || this.rising || now - this.attackAt < GATE.riseMs) return false;
     if (harmonic < GATE.minHarmonicity) { this.reason = 'pure-tone'; return false; }
     return true;
   }
 }
+
+/**
+ * The loudest a string may still be, ms after its peak: a string's partials decay exponentially,
+ * so its level in dB falls on a straight line (at least -maxSlope dB a second). A held note stays
+ * at its peak and crosses this line.
+ */
+export const decayBound = (peak, ms) => peak * 10 ** ((GATE.maxSlope * ms) / 1000 / 20 + GATE.marginDb / 20);
 
 /** RMS level of a block of samples. */
 export function rmsOf(samples) {

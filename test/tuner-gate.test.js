@@ -2,7 +2,7 @@
 // sounds) are not. Each sound runs through the same steps as the tuner screen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { StringGate, harmonicity, rmsOf } from '../app/js/tuner/string-gate.js';
+import { StringGate, harmonicity, rmsOf, decayBound } from '../app/js/tuner/string-gate.js';
 import { Tuner, instrumentPitch, PITCH_WINDOW } from '../app/js/tuner/tuner.js';
 import { magnitudes } from '../app/js/dsp/fft.js';
 import { pluck, rng } from '../app/js/synth/pluck.js';
@@ -87,7 +87,7 @@ test('gate: a whistle, a pure tone on a string, a beep, a fan and a swelling sou
 
 test('gate: a steady hum that starts suddenly is dropped once it does not fade', () => {
   const r = run(scene(tone(110, 3, 'saw', 0.2)));
-  assert.ok(r.last < 1.1, `hum read until ${r.last.toFixed(2)} s`);
+  assert.ok(r.last < 1.3, `hum read until ${r.last.toFixed(2)} s`);
 });
 
 test('tuner: pitches far from every string are ignored', () => {
@@ -96,4 +96,26 @@ test('tuner: pitches far from every string are ignored', () => {
   assert.equal(t.update({ hz: noteToHz('A2') }, 10).string, 1);
   const m = new Tuner(STANDARD, { target: 5 });
   assert.equal(m.update({ hz: noteToHz('E2') }, 0).state, 'idle', 'manual high E ignores low E (2400 cents away)');
+});
+
+/** A string whose two polarisations are beatHz apart: the level beats while it decays dbPerS. */
+function beating(hz, seconds, beatHz = 1.5, dbPerS = 2) {
+  return Float32Array.from({ length: Math.round(seconds * SR) }, (_, i) => {
+    const t = i / SR, env = 10 ** ((-dbPerS * t) / 20) * Math.min(1, t * 400);
+    let v = 0;
+    for (let h = 1; h <= 5; h++) v += (Math.sin(2 * Math.PI * hz * h * t) + 0.8 * Math.sin(2 * Math.PI * (hz + beatHz) * h * t)) / h;
+    return 0.15 * env * v;
+  });
+}
+
+test('gate: a beating string (level wobbling while it decays) is still read', () => {
+  for (const beatHz of [0.5, 1, 1.5, 3]) {
+    const r = run(scene(beating(noteToHz('G3'), 4, beatHz, 1.5), 4));
+    assert.ok(r.last > 3.5, `G3 beating at ${beatHz} Hz, decaying 1.5 dB/s: read until ${r.last.toFixed(2)} s`);
+  }
+});
+
+test('decayBound: a line falling 1 dB a second from the peak, with 1 dB to spare', () => {
+  assert.ok(Math.abs(20 * Math.log10(decayBound(1, 0)) - 1) < 1e-9);
+  assert.ok(Math.abs(20 * Math.log10(decayBound(0.5, 2000) / 0.5) + 1) < 1e-9);
 });
