@@ -1,8 +1,8 @@
 // Tuner string gate: plucked strings are read, other sounds (whistle, hum, beep, fan, swelling
-// sounds) are not. Each sound runs through the same steps as the tuner screen.
+// sounds, a sung note with vibrato) are not. Each sound runs through the same steps as the tuner screen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { StringGate, harmonicity, rmsOf, decayBound } from '../app/js/tuner/string-gate.js';
+import { StringGate, harmonicity, rmsOf, decayBound, pitchWaver } from '../app/js/tuner/string-gate.js';
 import { Tuner, instrumentPitch, PITCH_WINDOW } from '../app/js/tuner/tuner.js';
 import { magnitudes } from '../app/js/dsp/fft.js';
 import { pluck, rng } from '../app/js/synth/pluck.js';
@@ -32,7 +32,7 @@ function run(signal, { target = null, minRms = 0.003 } = {}) {
     gate.block(rmsOf(block), now);
     if (b % 2 === 0) continue;
     let pitch = instrumentPitch(win, SR, CFG, minRms);
-    if (pitch && !gate.accepts(harmonicity(magnitudes(win, 8192), SR, pitch.hz), now)) pitch = null;
+    if (pitch && !gate.accepts(harmonicity(magnitudes(win, 8192), SR, pitch.hz), now, pitch.hz)) pitch = null;
     const r = tuner.update(pitch, now);
     if (pitch && r.state !== 'idle') { live.push(now / 1000 - LEAD); strings.push(r.string); }
   }
@@ -59,7 +59,7 @@ test('gate: plucks on every string are read, on the right string', () => {
   STANDARD.forEach((n, s) => {
     const r = run(scene(pluck(noteToHz(n), SR, 3, { seed: 3 }).map((x) => x * 0.5)));
     assert.ok(r.live.length >= 15, `${n}: ${r.live.length} readings`);
-    assert.ok(r.live[0] < 0.2, `${n}: first reading at ${r.live[0]} s`);
+    assert.ok(r.live[0] < 0.35, `${n}: first reading at ${r.live[0]} s`);
     assert.ok(r.strings.filter((x) => x === s).length >= r.strings.length * 0.9, `${n}: read as string ${s}`);
   });
 });
@@ -118,4 +118,44 @@ test('gate: a beating string (level wobbling while it decays) is still read', ()
 test('decayBound: a line falling 1 dB a second from the peak, with 1 dB to spare', () => {
   assert.ok(Math.abs(20 * Math.log10(decayBound(1, 0)) - 1) < 1e-9);
   assert.ok(Math.abs(20 * Math.log10(decayBound(0.5, 2000) / 0.5) + 1) < 1e-9);
+});
+
+/** A harmonic tone whose pitch follows cents(t) and whose level fades dbPerS from a sharp start. */
+function glide(hz, seconds, cents, dbPerS = 4) {
+  let ph = 0;
+  return Float32Array.from({ length: Math.round(seconds * SR) }, (_, i) => {
+    const t = i / SR, env = 10 ** ((-dbPerS * t) / 20) * Math.min(1, t * 400);
+    ph += (hz * 2 ** (cents(t) / 1200)) / SR;
+    let v = 0;
+    for (let h = 1; h <= 6; h++) v += Math.sin(2 * Math.PI * h * ph) / h;
+    return 0.2 * env * v;
+  });
+}
+
+test('steadiness: a sung note with vibrato is not read, even when it starts sharply and fades', () => {
+  for (const [cents, rate] of [[100, 5.5], [50, 5.5], [30, 6], [20, 5]]) {
+    const r = run(scene(glide(196, 3, (t) => cents * Math.sin(2 * Math.PI * rate * t))));
+    assert.equal(r.live.length, 0, `vibrato ${cents} cents at ${rate} Hz: read at ${r.live.slice(0, 3).map((t) => t.toFixed(2))}`);
+  }
+});
+
+test('steadiness: the pitch glide after a pluck and a turning peg are still read', () => {
+  const cases = {
+    'pluck glide 15 cents': (t) => 15 * Math.exp(-t * 6),
+    'peg down 100 cents': (t) => (-100 * (1 - Math.cos((Math.PI * Math.min(t, 1.5)) / 1.5))) / 2,
+    'peg up 200 cents': (t) => 200 * Math.min(t, 1),
+  };
+  for (const [name, cents] of Object.entries(cases)) {
+    const r = run(scene(glide(110, 3, cents, 3)));
+    assert.ok(r.live.length >= 55 && r.last > 2.9, `${name}: ${r.live.length} readings, until ${r.last.toFixed(2)} s`);
+  }
+});
+
+test('pitchWaver: distance from the fitted line, so a glide is 0 and vibrato is not', () => {
+  const line = Array.from({ length: 8 }, (_, i) => [i * 43, 5 + i * 3]);
+  assert.ok(pitchWaver(line) < 1e-9);
+  const wobble = Array.from({ length: 8 }, (_, i) => [i * 43, 30 * Math.sin(2 * Math.PI * 5.5 * i * 0.043)]);
+  assert.ok(pitchWaver(wobble) > 8);
+  const slip = line.map((p, i) => (i === 3 ? [p[0], p[1] + 40] : p));
+  assert.ok(pitchWaver(slip) < 1, 'one bad reading does not count');
 });

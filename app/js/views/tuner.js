@@ -300,7 +300,8 @@ export const tunerView = {
       }
 
       // A sound the gate turned away gets a word, so silence on the meter is not a mystery.
-      const ignoredHint = (r) => (r.gate === 'held' || r.gate === 'pure-tone' ? 'That does not sound like a plucked string: ignored.' : '');
+      const ignoredHint = (r) => (r.gate === 'unsteady' ? 'That pitch wavers, so it is not a string: ignored.'
+        : r.gate === 'held' || r.gate === 'pure-tone' ? 'That does not sound like a plucked string: ignored.' : '');
 
       const renderChromatic = (r) => {
         const live = r.state !== 'idle';
@@ -356,7 +357,7 @@ export const tunerView = {
         gate.block(rmsOf(samples), now);
         if (++blocks % 2) return;
         let pitch = instrumentPitch(win, sr, pitchCfg, minRms);
-        if (pitch && !gate.accepts(harmonicity(magnitudes(win, 8192), sr, pitch.hz), now)) pitch = null;
+        if (pitch && !gate.accepts(harmonicity(magnitudes(win, 8192), sr, pitch.hz), now, pitch.hz)) pitch = null;
         latest = tuner.update(pitch, now);
         latest.gate = gate.reason;
         if (!raf) raf = requestAnimationFrame(render);
